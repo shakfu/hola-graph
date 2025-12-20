@@ -1,4 +1,4 @@
-#include <string.h>
+#include <cstring>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
@@ -35,12 +35,20 @@ using overload_cast_ = py::detail::overload_cast_impl<Args...>;
 
 PYBIND11_MODULE(pyhola, m)
 {
-    m.doc() = "pyhola module: an adaptagrams library wrapper using py.";
+    m.doc() = "pyhola: Python bindings for HOLA (Human-like Orthogonal Layout Algorithm) from adaptagrams.";
 
 #ifdef VERSION_INFO
     m.attr("__version__") = MACRO_STRINGIFY(VERSION_INFO);
+    // Parse version string to create version_info tuple
+    {
+        std::string version_str = MACRO_STRINGIFY(VERSION_INFO);
+        int major = 0, minor = 0, patch = 0;
+        sscanf(version_str.c_str(), "%d.%d.%d", &major, &minor, &patch);
+        m.attr("version_info") = py::make_tuple(major, minor, patch);
+    }
 #else
     m.attr("__version__") = "dev";
+    m.attr("version_info") = py::make_tuple(0, 0, 0);
 #endif
 
     //------------------------------------------------------------------------
@@ -82,9 +90,9 @@ PYBIND11_MODULE(pyhola, m)
         .def("compute_avg_node_dim", &Graph::computeAvgNodeDim, "Compute the average of all heights and widths of Nodes in this Graph.")
         .def("get_iel", &Graph::getIEL, "Read the ideal edge length of this Graph.")
         .def("recompute_iel", &Graph::recomputeIEL, "Recompute, store, and return the Graph's ideal edge length.")
-        .def("rotate_90cw", [](Graph &o) -> void { return o.rotate90cw(); },"")
+        .def("rotate_90cw", [](Graph &o) -> void { return o.rotate90cw(); }, "Rotate the layout 90 degrees clockwise.")
         .def("rotate_90cw", (void (Graph::*)(struct ColaOptions *)) &Graph::rotate90cw, "Rotate the layout and the constraints 90 degrees clockwise.", py::arg("opts"))
-        .def("rotate_90acw", [](Graph &o) -> void { return o.rotate90acw(); }, "")
+        .def("rotate_90acw", [](Graph &o) -> void { return o.rotate90acw(); }, "Rotate the layout 90 degrees anticlockwise.")
         .def("rotate_90acw", (void (Graph::*)(struct ColaOptions *)) &Graph::rotate90acw, "Rotate the layout and the constraints 90 degrees anticlockwise.", py::arg("opts"))
         .def("rotate_180", (void (Graph::*)()) &Graph::rotate180, "Rotate the layout and the constraints 180 degrees.")
         .def("translate", &Graph::translate, "Translate the entire layout by a given amount in each dimension.", py::arg("dx"), py::arg("dy"))
@@ -93,12 +101,12 @@ PYBIND11_MODULE(pyhola, m)
         .def("destress", (void (Graph::*)()) & Graph::destress, "Convenience method to destress with default options.")
         .def("solidify_aligned_edges", &Graph::solidifyAlignedEdges, "Add Nodes to represent aligned Edges in one dimension, constraining them to stay aligned.", py::arg("dim"), py::arg("opts"))
         .def("make_feasible", &Graph::makeFeasible, "Make feasible. This means that, among those constraints that offer alternatives, we look for satisfiable alternatives in order of increasing cost (cost = separation violation).", py::arg("opts"))
-        .def("project", [](Graph &o, const struct ColaOptions &a0, enum vpsc::Dim const &a1) -> int { return o.project(a0, a1); }, "", py::arg("opts"), py::arg("dim"))
+        .def("project", [](Graph &o, const struct ColaOptions &a0, enum vpsc::Dim const &a1) -> int { return o.project(a0, a1); }, "Project onto cola constraints.", py::arg("opts"), py::arg("dim"))
         .def("project", (int (Graph::*)(const struct ColaOptions &, enum vpsc::Dim, int)) &Graph::project, "Project onto cola constraints.", py::arg("opts"), py::arg("dim"), py::arg("accept"))
-        .def("apply_proj_seq", [](Graph &o, const struct ColaOptions &a0, class ProjSeq &a1) -> bool { return o.applyProjSeq(a0, a1); }, "", py::arg("opts"), py::arg("ps"))
+        .def("apply_proj_seq", [](Graph &o, const struct ColaOptions &a0, class ProjSeq &a1) -> bool { return o.applyProjSeq(a0, a1); }, "Attempt to apply the projections given by a ProjSeq object.", py::arg("opts"), py::arg("ps"))
         .def("apply_proj_seq", (bool (Graph::*)(const struct ColaOptions &, class ProjSeq &, int)) & Graph::applyProjSeq, "Attempt to apply the projections given by a ProjSeq object.", py::arg("opts"), py::arg("ps"), py::arg("accept"))
-        .def("update_nodes_from_rects", [](Graph &o) -> void { return o.updateNodesFromRects(); }, "")
-        .def("update_nodes_from_rects", [](Graph &o, bool const &a0) -> void { return o.updateNodesFromRects(a0); }, "", py::arg("xAxis"))
+        .def("update_nodes_from_rects", [](Graph &o) -> void { return o.updateNodesFromRects(); }, "Update Node positions based on internal vpsc Rectangles.")
+        .def("update_nodes_from_rects", [](Graph &o, bool const &a0) -> void { return o.updateNodesFromRects(a0); }, "Update Node positions based on internal vpsc Rectangles.", py::arg("xAxis"))
         .def("update_nodes_from_rects", (void (Graph::*)(bool, bool)) &Graph::updateNodesFromRects, "For use with various layout actions, this method asks the Graph to update Node positions based on its internal vpsc Rectangles that were used in the layout operation.", py::arg("xAxis"), py::arg("yAxis"))
         .def("update_cola_graph_rep", &Graph::updateColaGraphRep, "Refresh, as needed, the data structures necessary for applying the methods of libcola to this Graph.", py::return_value_policy::automatic)
         .def("build_root_cluster", &Graph::buildRootCluster, "Build a cola::RootCluster based on the node clusters specified in a ColaOptions object.", py::return_value_policy::automatic, py::arg("opts"))
@@ -108,9 +116,9 @@ PYBIND11_MODULE(pyhola, m)
         .def("pop_node_positions", &Graph::popNodePositions, "Restore node positions from internal stack.")
         .def("set_edge_thickness", &Graph::setEdgeThickness, "Set the edge thickness.", py::arg("t"))
         .def("get_edge_thickness", &Graph::getEdgeThickness, "Get the edge thickness.")
-        .def("pad_all_nodes", &Graph::padAllNodes, "Add padding to all ndoes.", py::arg("dw"), py::arg("dh"))
+        .def("pad_all_nodes", &Graph::padAllNodes, "Add padding to all nodes.", py::arg("dw"), py::arg("dh"))
         .def("set_poses_in_corresp_nodes", &Graph::setPosesInCorrespNodes, "Update positions of Nodes in a given Graph to equal those of the corresponding Nodes (same ID) in this Graph.", py::arg("H"))
-        .def("set_routes_in_corresp_edges", [](Graph &o, class Graph &a0) -> void { return o.setRoutesInCorrespEdges(a0); }, "", py::arg("H"))
+        .def("set_routes_in_corresp_edges", [](Graph &o, class Graph &a0) -> void { return o.setRoutesInCorrespEdges(a0); }, "Update routes of Edges in a given Graph to equal those of corresponding Edges.", py::arg("H"))
         .def("set_routes_in_corresp_edges", (void (Graph::*)(class Graph &, bool)) &Graph::setRoutesInCorrespEdges, "Update routes of Edges in a given Graph to equal those of the corresponding Edges (same source and target) in this Graph.", py::arg("H"), py::arg("directed"))
         .def("route", &Graph::route, "Do a libavoid connector routing on all Edges in the Graph.    The type of routing you want (orthogonal or polyline).", py::arg("routingType"))
         .def("clear_all_routes", &Graph::clearAllRoutes, "Clear all Edge routes. C++: Graph::clearAllRoutes() --> void")
@@ -118,6 +126,21 @@ PYBIND11_MODULE(pyhola, m)
         .def("add_bendless_subnetwork_to_routing_adapter", &Graph::addBendlessSubnetworkToRoutingAdapter, "Add all Nodes, and all those Edges having no bend nodes within them, to a given routingAdapter.", py::arg("ra"))
         .def("clear_all_constraints", &Graph::clearAllConstraints, "Clear all constraints in this Graph's SepMatrix")
         .def("set_corresponding_constraints", &Graph::setCorrespondingConstraints, "Set corresponding constraints in another Graph.", py::arg("H"))
+        .def("__repr__", [](const Graph &g) {
+            return "<pyhola.Graph with " + std::to_string(g.getNumNodes()) + " nodes and " + std::to_string(g.getNumEdges()) + " edges>";
+        })
+        .def("__len__", &Graph::getNumNodes, "Return the number of nodes in the graph.")
+        .def("get_nodes", [](Graph &g) {
+            auto nodes = g.getNodeLookup();
+            std::vector<Node_SP> nodeList;
+            for (auto &pair : nodes) {
+                nodeList.push_back(pair.second);
+            }
+            return nodeList;
+        }, "Return a list of all nodes in the graph.")
+        .def("__contains__", [](Graph &g, unsigned int id) {
+            return g.hasNode(id);
+        }, "Check if a node with the given ID exists in the graph.", py::arg("id"))
         ;
 
     py::class_<Node, Node_SP>(m, "Node")
@@ -151,8 +174,12 @@ PYBIND11_MODULE(pyhola, m)
         .def("make_libavoid_polygon", &Node::makeLibavoidPolygon, "Build and return a Polygon to represent this Node in libavoid.")
         .def("is_root", &Node::isRoot, "Check whether this Node has been marked as being a root -- useful when working with trees, and can be safely ignored when working with other sorts of graphs.")
         .def("set_is_root", &Node::setIsRoot, "Say whether this Node is a root.", py::arg("isRoot"))
-        .def("lies_opposite_segment", [](Node &o, const struct LineSegment &a0) -> bool { return o.liesOppositeSegment(a0); }, "", py::arg("seg"))
+        .def("lies_opposite_segment", [](Node &o, const struct LineSegment &a0) -> bool { return o.liesOppositeSegment(a0); }, "Check whether this Node lies opposite a LineSegment.", py::arg("seg"))
         .def("lies_opposite_segment", (bool (Node::*)(const struct LineSegment &, bool)) &Node::liesOppositeSegment, "Check whether this Node lies opposite a LineSegment.", py::arg("seg"), py::arg("openInterval"))
+        .def("__repr__", [](const Node &n) {
+            auto dims = n.getDimensions();
+            return "<pyhola.Node id=" + std::to_string(n.id()) + " w=" + std::to_string(dims.first) + " h=" + std::to_string(dims.second) + ">";
+        })
         ;
 
     py::class_<Edge, Edge_SP>(m, "Edge")
@@ -170,6 +197,9 @@ PYBIND11_MODULE(pyhola, m)
 		.def("translate", &Edge::translate, "Translate the connector route by a given amount in each dimension.", py::arg("dx"), py::arg("dy"))
 		.def("clear_route_and_bends", &Edge::clearRouteAndBends, "Clear the connector route and drop all bend nodes.")
 		.def("build_route_from_bends", &Edge::buildRouteFromBends, "Build a connector route based on the bend nodes.")
+        .def("__repr__", [](const Edge &e) {
+            return "<pyhola.Edge id=" + std::to_string(e.id()) + ">";
+        })
         ;
 
     py::class_<BoundingBox, std::shared_ptr<BoundingBox>>(m, "BoundingBox", "A bounding box, given by the extreme coordinates.")
@@ -805,7 +835,7 @@ PYBIND11_MODULE(pyhola, m)
         }
     };
 
-    py::module_ avoid = m.def_submodule("avoid", "A submodule of 'example'");
+    py::module_ avoid = m.def_submodule("avoid", "libavoid geometric types for obstacle avoidance routing.");
 
     py::class_<Avoid::Point, std::shared_ptr<Avoid::Point>>(avoid, "Point", "The Point class defines a point in the plane.\n\n Points consist of an x and y value.  They may also have an ID and vertex\n number associated with them.")
         .def( py::init( [](){ return new Avoid::Point(); } ) )

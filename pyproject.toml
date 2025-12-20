@@ -4,16 +4,47 @@ version = "0.1.0"
 description = "A pybind11 wrapper to adaptagrams HOLA: Human-like Orthogonal Layout Algorithm."
 readme = "README.md"
 authors = [
-    { name = "Shakeeb Alireza", email = "sa@example.org" }
+    { name = "Shakeeb Alireza" }
 ]
 requires-python = ">=3.7"
-# dependencies = []
+license = { text = "MIT" }
+keywords = ["graph", "layout", "hola", "orthogonal", "diagram", "visualization"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: C++",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.7",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Visualization",
+]
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "mypy>=1.4.1",
+    "pytest>=7.4.4",
+    "ruff>=0.1.0",
+]
 
 [project.optional-dependencies]
-# development dependency groups
-test = [
-    'pytest>=4.6',
-]
+networkx = ["networkx>=2.6"]
+plot = ["matplotlib>=3.5"]
+all = ["networkx>=2.6", "matplotlib>=3.5"]
+
+[project.urls]
+Homepage = "https://github.com/shakfu/pyhola"
+Repository = "https://github.com/shakfu/pyhola"
+Issues = "https://github.com/shakfu/pyhola/issues"
 
 [build-system]
 requires = [
@@ -24,6 +55,10 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 include-package-data = false
+py-modules = ["pyhola_utils"]
+
+[tool.setuptools.package-dir]
+"" = "src"
 
 [tool.cibuildwheel]
 test-command = "python {project}/tests/test.py"
@@ -32,8 +67,12 @@ test-skip = "*universal2:arm64"
 [tool.pytest.ini_options]
 pythonpath = ["src", "build"]
 testpaths = ["tests"]
-# addopts = "--cov=cyllama --cov-report html"
-# addopts = "-ra -q"
+
+[tool.mypy]
+python_version = "3.9"
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true
 
 [tool.ruff]
 target-version = "py37"
@@ -46,3 +85,4 @@ extend-select = [
   "RUF", # Ruff-specific
   "UP",  # pyupgrade
 ]
+

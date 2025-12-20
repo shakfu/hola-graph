@@ -1,17 +1,8 @@
-
 set(ADAPTAGRAMS ${CMAKE_SOURCE_DIR}/thirdparty/adaptagrams)
 set(PYHOLA_LIB ${ADAPTAGRAMS}/lib)
 set(PYHOLA_INCLUDE ${ADAPTAGRAMS}/include)
 
-
-# Detect the installed pybind11 package and import it into CMake
-execute_process(
-    COMMAND "${Python_EXECUTABLE}" -m pybind11 --cmakedir
-    OUTPUT_STRIP_TRAILING_WHITESPACE OUTPUT_VARIABLE PB_DIR)
-list(APPEND CMAKE_PREFIX_PATH "${PB_DIR}")
-find_package(pybind11 CONFIG REQUIRED)
-
-# find_package(pybind11 REQUIRED)
+# pybind11 is already found in the parent CMakeLists.txt
 
 pybind11_add_module(pyhola pyhola.cpp)
 
@@ -30,9 +21,10 @@ target_link_directories(pyhola
 
 target_link_libraries(pyhola
     PUBLIC
-    ${PYHOLA_LIB}/libavoid.a 
+    ${PYHOLA_LIB}/libavoid.a
     ${PYHOLA_LIB}/libcola.a
     ${PYHOLA_LIB}/libdialect.a
+    ${PYHOLA_LIB}/libproject.a
     ${PYHOLA_LIB}/libtopology.a
     ${PYHOLA_LIB}/libvpsc.a
 )

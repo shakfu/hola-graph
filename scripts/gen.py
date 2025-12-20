@@ -2,17 +2,25 @@
 
 import os
 import sys
-
 from typing import Optional
 
 try:
     import litgen
 except ImportError:
-    print("litgen not installed, run scripts/setup_litgen.sh to install it into a .venv")
+    print(
+        "litgen not installed, run scripts/setup_litgen.sh to install it into a .venv"
+    )
     sys.exit(0)
 
+
 class Generator:
-    def __init__(self, name: str, output_dir: str, headers: list[str], options: Optional[litgen.LitgenOptions] = None):
+    def __init__(
+        self,
+        name: str,
+        output_dir: str,
+        headers: list[str],
+        options: Optional[litgen.LitgenOptions] = None,
+    ):
         self.name = name
         self.headers = headers
         self.output_dir = output_dir
@@ -49,7 +57,7 @@ class Generator:
             s += "\n\n"
             s += "//" + "-" * 79
             s += "\n\n"
-        with open(outfile_cpp, 'w') as f:
+        with open(outfile_cpp, "w") as f:
             f.write(s)
 
     def write_stub_py(self):
@@ -64,26 +72,28 @@ class Generator:
             s += "#" + "-" * 79
             s += "\n\n"
 
-        with open(outfile_py, 'w') as f:
+        with open(outfile_py, "w") as f:
             f.write(s)
 
-if __name__ == '__main__':
-    ADAPTAGRAMS="thirdparty/adaptagrams/include"
 
+if __name__ == "__main__":
+    ADAPTAGRAMS = "thirdparty/adaptagrams/include"
 
-    HEADERS = [os.path.join(ADAPTAGRAMS, h) for h in [
-        "libdialect/graphs.h",
-        "libdialect/hola.h",
-        "libdialect/io.h",
-        "libdialect/opts.h",
-        "libdialect/aca.h",
-        "libdialect/trees.h",
-        "libavoid/geomtypes.h",
-        "libdialect/constraints.h",
-        "libcola/compound_constraints.h",
-        "libcola/cola.h",
-    ]]
-
+    HEADERS = [
+        os.path.join(ADAPTAGRAMS, h)
+        for h in [
+            "libdialect/graphs.h",
+            "libdialect/hola.h",
+            "libdialect/io.h",
+            "libdialect/opts.h",
+            "libdialect/aca.h",
+            "libdialect/trees.h",
+            "libavoid/geomtypes.h",
+            "libdialect/constraints.h",
+            "libcola/compound_constraints.h",
+            "libcola/cola.h",
+        ]
+    ]
 
     # Instantiate some options
     OPTIONS = litgen.LitgenOptions()
@@ -93,5 +103,5 @@ if __name__ == '__main__':
         "dialect",
     ]
 
-    gen = Generator('hola', 'build/gen', headers=HEADERS, options=OPTIONS)
+    gen = Generator("hola", "build/gen", headers=HEADERS, options=OPTIONS)
     gen.process()
