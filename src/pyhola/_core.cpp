@@ -524,7 +524,7 @@ PYBIND11_MODULE(_core, m)
             }
             return CompoundConstraint::markCurrSubConstraintAsActive(a0);
         }
-        void printCreationCode(struct __sFILE * a0) const override {
+        void printCreationCode(FILE * a0) const override {
             py::gil_scoped_acquire gil;
             py::function overload = py::get_overload(static_cast<const dialect::SepMatrix *>(this), "printCreationCode");
             if (overload) {
@@ -549,7 +549,7 @@ PYBIND11_MODULE(_core, m)
         .def("markAllSubConstraintsAsInactive", (void (cola::CompoundConstraint::*)()) &cola::CompoundConstraint::markAllSubConstraintsAsInactive, "C++: cola::CompoundConstraint::markAllSubConstraintsAsInactive() --> void")
         .def("subConstraintsRemaining", (bool (cola::CompoundConstraint::*)() const) &cola::CompoundConstraint::subConstraintsRemaining, "C++: cola::CompoundConstraint::subConstraintsRemaining() const --> bool")
         .def("markCurrSubConstraintAsActive", (void (cola::CompoundConstraint::*)(const bool)) &cola::CompoundConstraint::markCurrSubConstraintAsActive, "C++: cola::CompoundConstraint::markCurrSubConstraintAsActive(const bool) --> void", py::arg("satisfiable"))
-        .def("printCreationCode", (void (cola::CompoundConstraint::*)(struct __sFILE *) const) &cola::CompoundConstraint::printCreationCode, "C++: cola::CompoundConstraint::printCreationCode(struct __sFILE *) const --> void", py::arg("fp"))
+        .def("printCreationCode", (void (cola::CompoundConstraint::*)(FILE *) const) &cola::CompoundConstraint::printCreationCode, "C++: cola::CompoundConstraint::printCreationCode(FILE *) const --> void", py::arg("fp"))
         .def("shouldCombineSubConstraints", (bool (cola::CompoundConstraint::*)() const) &cola::CompoundConstraint::shouldCombineSubConstraints, "C++: cola::CompoundConstraint::shouldCombineSubConstraints() const --> bool")
         .def("assign", (class cola::CompoundConstraint & (cola::CompoundConstraint::*)(const class cola::CompoundConstraint &)) &cola::CompoundConstraint::operator=, "C++: cola::CompoundConstraint::operator=(const class cola::CompoundConstraint &) --> class cola::CompoundConstraint &", py::return_value_policy::automatic, py::arg(""))
         ;
