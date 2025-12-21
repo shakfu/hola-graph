@@ -108,7 +108,8 @@ jobs:
           python -m pip install pyhola --no-index --find-links wheelhouse
 
       - name: Run tests
-        run: pytest tests -v --ignore=tests/test_examples.py
+        # Override pythonpath to use installed wheel, not src/
+        run: pytest tests -v --ignore=tests/test_examples.py -o "pythonpath="
 
   upload_pypi:
     name: Upload to PyPI
