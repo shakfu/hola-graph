@@ -33,9 +33,9 @@ template <typename... Args>
 using overload_cast_ = py::detail::overload_cast_impl<Args...>;
 
 
-PYBIND11_MODULE(pyhola, m)
+PYBIND11_MODULE(_core, m)
 {
-    m.doc() = "pyhola: Python bindings for HOLA (Human-like Orthogonal Layout Algorithm) from adaptagrams.";
+    m.doc() = "pyhola._core: C++ bindings for HOLA (Human-like Orthogonal Layout Algorithm) from adaptagrams.";
 
 #ifdef VERSION_INFO
     m.attr("__version__") = MACRO_STRINGIFY(VERSION_INFO);

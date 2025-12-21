@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2]
+
+### Added
+- `tests/test_examples.py` with matplotlib and NetworkX visualization examples
+  - Generates example outputs to `build/test-outputs/` during test runs
+  - Includes before/after layout comparisons, NetworkX integration demos
+- Test suite expanded to 96 tests
+
+### Changed
+- **BREAKING**: Restructured as proper Python package `pyhola`:
+  - C++ extension now at `pyhola._core` (was top-level `pyhola` module)
+  - Utilities now at `pyhola.utils` (was `pyhola_utils`)
+  - All public APIs re-exported from `pyhola` package for convenience
+  - Import `from pyhola import Graph, Node, do_hola, GraphBuilder` works as before
+- Rewrote `README.md` with comprehensive documentation
+- License changed from public domain to MIT
+
 ## [0.1.1]
 
 ### Added
@@ -27,7 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `pyhola.version_info` tuple for programmatic version access
 - `__repr__` methods for Graph, Node, and Edge classes
 - CI/CD pipeline with GitHub Actions
-- Comprehensive test suite (71 tests)
+- Comprehensive test suite (89 tests)
 - CONTRIBUTING.md with development guidelines
 
 ### Changed
@@ -52,6 +69,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `avoid` submodule with geometric types (`Point`, `Box`, `Polygon`, `Rectangle`)
 - Automatic adaptagrams dependency download and build
 - CMake and setup.py build systems
-
-[Unreleased]: https://github.com/shakfu/pyhola/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/shakfu/pyhola/releases/tag/v0.1.0

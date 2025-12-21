@@ -19,8 +19,9 @@ help:
 
 $(ADAPTAGRAMS):
 	@bash scripts/setup.sh
+	@mkdir -p build && cd build && cmake .. && cmake --build . --config Release
 
-cmake: $(ADAPTAGRAMS)
+cmake:
 	@mkdir -p build && cd build && cmake .. && cmake --build . --config Release
 
 build: $(ADAPTAGRAMS)
@@ -38,7 +39,7 @@ test:
 	@uv run pytest
 
 lint:
-	@uv run ruff check .
+	@uv run ruff check --fix .
 
 format:
 	@uv run ruff format .

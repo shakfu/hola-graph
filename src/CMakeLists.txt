@@ -4,22 +4,22 @@ set(PYHOLA_INCLUDE ${ADAPTAGRAMS}/include)
 
 # pybind11 is already found in the parent CMakeLists.txt
 
-pybind11_add_module(pyhola pyhola.cpp)
+pybind11_add_module(_core pyhola/_core.cpp)
 
-set_target_properties(pyhola PROPERTIES
-    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/src)
+set_target_properties(_core PROPERTIES
+    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/src/pyhola)
 
-target_include_directories(pyhola
+target_include_directories(_core
     PUBLIC
     ${PYHOLA_INCLUDE}
 )
 
-target_link_directories(pyhola
+target_link_directories(_core
     PUBLIC
     ${PYHOLA_LIB}
 )
 
-target_link_libraries(pyhola
+target_link_libraries(_core
     PUBLIC
     ${PYHOLA_LIB}/libavoid.a
     ${PYHOLA_LIB}/libcola.a
@@ -28,4 +28,3 @@ target_link_libraries(pyhola
     ${PYHOLA_LIB}/libtopology.a
     ${PYHOLA_LIB}/libvpsc.a
 )
-

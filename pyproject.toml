@@ -1,6 +1,6 @@
 [project]
 name = "pyhola"
-version = "0.1.0"
+version = "0.1.2"
 description = "A pybind11 wrapper to adaptagrams HOLA: Human-like Orthogonal Layout Algorithm."
 readme = "README.md"
 authors = [
@@ -31,7 +31,9 @@ dependencies = []
 
 [dependency-groups]
 dev = [
+    "matplotlib>=3.5.3",
     "mypy>=1.4.1",
+    "networkx>=2.6.3",
     "pytest>=7.4.4",
     "ruff>=0.1.0",
 ]
@@ -54,11 +56,14 @@ requires = [
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-include-package-data = false
-py-modules = ["pyhola_utils"]
+include-package-data = true
+packages = ["pyhola"]
 
 [tool.setuptools.package-dir]
 "" = "src"
+
+[tool.setuptools.package-data]
+pyhola = ["py.typed", "_core.pyi"]
 
 [tool.cibuildwheel]
 test-command = "python {project}/tests/test.py"

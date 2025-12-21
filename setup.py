@@ -43,7 +43,6 @@ EXTRA_OBJECTS = [
     f"{ADAPTAGRAMS_LIBS_DIR}/libvpsc.a",
 ]
 INCLUDE_DIRS = [
-    "src/pyhola",
     ADAPTAGRAMS_INCLUDE,
 ]
 LIBRARY_DIRS = [
@@ -86,8 +85,8 @@ if PLATFORM == "Darwin":
 
 ext_modules = [
     Pybind11Extension(
-        name="pyhola",
-        sources=["src/pyhola.cpp"],
+        name="pyhola._core",
+        sources=["src/pyhola/_core.cpp"],
         define_macros=[("VERSION_INFO", __version__)],
         include_dirs=INCLUDE_DIRS,
         libraries=LIBRARIES,

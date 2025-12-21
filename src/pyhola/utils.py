@@ -11,8 +11,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
-import pyhola
-from pyhola import Edge, Graph, Node, do_hola, graph_from_tglf_file
+from pyhola import _core
+from pyhola._core import Edge, Graph, Node, do_hola, graph_from_tglf_file
 
 # =============================================================================
 # Input Validation
@@ -158,7 +158,7 @@ def layout_context(graph: Graph):
         graph.pop_node_positions()
 
 
-def apply_hola(graph: Graph, opts: pyhola.HolaOpts | None = None) -> Graph:
+def apply_hola(graph: Graph, opts: _core.HolaOpts | None = None) -> Graph:
     """Apply HOLA layout and return the graph (for chaining).
 
     Args:
@@ -370,7 +370,7 @@ class GraphBuilder:
         """
         return self._graph
 
-    def layout(self, opts: pyhola.HolaOpts | None = None) -> GraphBuilder:
+    def layout(self, opts: _core.HolaOpts | None = None) -> GraphBuilder:
         """Apply HOLA layout to the graph.
 
         Args:
@@ -384,24 +384,24 @@ class GraphBuilder:
 
 
 # Convenience presets for HolaOpts
-def compact_layout_opts() -> pyhola.HolaOpts:
+def compact_layout_opts() -> _core.HolaOpts:
     """Create HolaOpts preset for compact layouts.
 
     Returns:
         HolaOpts configured for dense, compact layouts.
     """
-    opts = pyhola.HolaOpts()
+    opts = _core.HolaOpts()
     opts.nodePaddingScalar = 0.5
     return opts
 
 
-def spacious_layout_opts() -> pyhola.HolaOpts:
+def spacious_layout_opts() -> _core.HolaOpts:
     """Create HolaOpts preset for spacious, readable layouts.
 
     Returns:
         HolaOpts configured for well-spaced layouts.
     """
-    opts = pyhola.HolaOpts()
+    opts = _core.HolaOpts()
     opts.nodePaddingScalar = 2.0
     return opts
 
@@ -578,7 +578,7 @@ def from_networkx(
 
 def layout_networkx(
     nx_graph,
-    opts: pyhola.HolaOpts | None = None,
+    opts: _core.HolaOpts | None = None,
     node_width: float = 20.0,
     node_height: float = 20.0,
 ) -> dict:
