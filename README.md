@@ -28,9 +28,11 @@ Based on the research paper: [HOLA: Human-like Orthogonal Network Layout](https:
 ```bash
 # Clone the repository
 git clone https://github.com/shakfu/hola-graph.git
-cd hola_graph
+cd hola-graph
 
 # Build (downloads and compiles adaptagrams automatically)
+make
+# or
 make build
 
 # Run tests to verify installation

@@ -1,7 +1,5 @@
 # TODO
 
-Remaining tasks from PROJECT_REVIEW.md.
-
 ## High Priority
 
 - [x] Add CI/CD pipeline (GitHub Actions for build/test on multiple platforms)
@@ -10,7 +8,7 @@ Remaining tasks from PROJECT_REVIEW.md.
 
 - [x] Add `__iter__` for Graph (yield nodes/edges for Pythonic iteration)
 - [ ] Fix mixed build outputs (`.so` files in `src/` should go to `build/`)
-- [ ] Create Python wrapper layer (`src/hola_graph/graph.py` with enhanced API)
+- [x] Create Python wrapper layer (`src/hola_graph/api.py` with enhanced API)
 - [ ] Layout algorithm options presets (compact, readable, etc.)
 
 ## Low Priority
