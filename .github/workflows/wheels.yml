@@ -29,7 +29,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # Windows disabled: adaptagrams uses deprecated C++ features (mem_fun, bind2nd)
+        # that were removed in C++17, which MSVC 2022 defaults to
+        os: [ubuntu-latest, macos-latest]
 
     steps:
       - uses: actions/checkout@v4
@@ -40,13 +42,11 @@ jobs:
           # Build for Python 3.9-3.13
           CIBW_BUILD: "cp39-* cp310-* cp311-* cp312-* cp313-* cp314-*"
           # Skip 32-bit builds, musllinux, and PyPy
-          CIBW_SKIP: "*-win32 *-manylinux_i686 *-musllinux_* pp*"
+          CIBW_SKIP: "*-manylinux_i686 *-musllinux_* pp*"
           # macOS: build for both Intel and Apple Silicon
           CIBW_ARCHS_MACOS: "x86_64 arm64"
           # Linux: build for x86_64
           CIBW_ARCHS_LINUX: "x86_64"
-          # Windows: build for x86_64
-          CIBW_ARCHS_WINDOWS: "AMD64"
           # Install test dependencies and run tests
           CIBW_TEST_REQUIRES: "pytest"
           CIBW_TEST_EXTRAS: "all"

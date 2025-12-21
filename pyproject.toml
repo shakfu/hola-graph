@@ -14,7 +14,6 @@ classifiers = [
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "Operating System :: MacOS",
-    "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: C++",
     "Programming Language :: Python :: 3",
@@ -58,7 +57,8 @@ sdist.include = ["scripts/*"]
 
 [tool.cibuildwheel]
 build = "cp39-* cp310-* cp311-* cp312-* cp313-*"
-skip = "*-win32 *-manylinux_i686 *-musllinux_* pp*"
+# Windows disabled: adaptagrams uses deprecated C++ features removed in C++17
+skip = "*-win* *-manylinux_i686 *-musllinux_* pp*"
 test-extras = "all"
 test-command = "pytest {project}/tests -v --ignore={project}/tests/test_examples.py"
 test-skip = "*-macosx_arm64 *-macosx_universal2:arm64"
@@ -68,9 +68,6 @@ archs = ["x86_64", "arm64"]
 
 [tool.cibuildwheel.linux]
 archs = ["x86_64"]
-
-[tool.cibuildwheel.windows]
-archs = ["AMD64"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "build"]
