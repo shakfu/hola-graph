@@ -124,9 +124,7 @@ def save_svg(graph: Graph, path: str | Path) -> None:
         f.write(graph.to_svg())
 
 
-def save_tglf(
-    graph: Graph, path: str | Path, use_external_ids: bool = False
-) -> None:
+def save_tglf(graph: Graph, path: str | Path, use_external_ids: bool = False) -> None:
     """Save a graph to a TGLF file.
 
     Args:
@@ -334,9 +332,7 @@ class GraphBuilder:
 
         return self
 
-    def add_edge(
-        self, src: str | int | Node, dst: str | int | Node
-    ) -> GraphBuilder:
+    def add_edge(self, src: str | int | Node, dst: str | int | Node) -> GraphBuilder:
         """Add an edge between two nodes.
 
         Args:
@@ -730,9 +726,7 @@ def _parse_tglf_edges_list(tglf_content: str) -> list[dict[str, int]]:
     return edges
 
 
-def from_json(
-    json_data: str | dict[str, Any], apply_positions: bool = True
-) -> Graph:
+def from_json(json_data: str | dict[str, Any], apply_positions: bool = True) -> Graph:
     """Create a pyhola Graph from JSON data.
 
     Args:

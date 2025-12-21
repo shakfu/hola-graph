@@ -387,36 +387,36 @@ class TestAvoidSubmodule:
 
     def test_point_creation(self):
         """Test Point creation."""
-        from pyhola import avoid; Point = avoid.Point
+        from pyhola import avoid
 
-        p = Point(10.0, 20.0)
+        p = avoid.Point(10.0, 20.0)
         assert p.x == 10.0
         assert p.y == 20.0
 
     def test_point_default(self):
         """Test Point default constructor."""
-        from pyhola import avoid; Point = avoid.Point
+        from pyhola import avoid
 
-        p = Point()
+        p = avoid.Point()
         assert p.x == 0.0
         assert p.y == 0.0
 
     def test_point_equality(self):
         """Test Point equality comparison."""
-        from pyhola import avoid; Point = avoid.Point
+        from pyhola import avoid
 
-        p1 = Point(10.0, 20.0)
-        p2 = Point(10.0, 20.0)
-        p3 = Point(10.0, 30.0)
+        p1 = avoid.Point(10.0, 20.0)
+        p2 = avoid.Point(10.0, 20.0)
+        p3 = avoid.Point(10.0, 30.0)
         assert p1 == p2
         assert p1 != p3
 
     def test_point_arithmetic(self):
         """Test Point arithmetic operations."""
-        from pyhola import avoid; Point = avoid.Point
+        from pyhola import avoid
 
-        p1 = Point(10.0, 20.0)
-        p2 = Point(5.0, 10.0)
+        p1 = avoid.Point(10.0, 20.0)
+        p2 = avoid.Point(5.0, 10.0)
 
         p_add = p1 + p2
         assert p_add.x == 15.0
@@ -428,19 +428,19 @@ class TestAvoidSubmodule:
 
     def test_box_creation(self):
         """Test Box creation."""
-        from pyhola import avoid; Box = avoid.Box
+        from pyhola import avoid
 
-        b = Box()
+        b = avoid.Box()
         assert hasattr(b, "min")
         assert hasattr(b, "max")
 
     def test_rectangle_creation(self):
         """Test Rectangle creation."""
-        from pyhola import avoid; Point, Rectangle = avoid.Point, avoid.Rectangle
+        from pyhola import avoid
 
-        tl = Point(0.0, 0.0)
-        br = Point(100.0, 50.0)
-        rect = Rectangle(tl, br)
+        tl = avoid.Point(0.0, 0.0)
+        br = avoid.Point(100.0, 50.0)
+        rect = avoid.Rectangle(tl, br)
         assert rect.size() == 4  # Rectangle has 4 corners
 
 

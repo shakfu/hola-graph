@@ -21,6 +21,7 @@ class TestMatplotlibExamples:
         """Generate a basic graph visualization."""
         pytest.importorskip("matplotlib")
         import matplotlib
+
         matplotlib.use("Agg")
 
         from pyhola import Graph, Node, do_hola
@@ -52,6 +53,7 @@ class TestMatplotlibExamples:
         """Generate before/after layout comparison."""
         pytest.importorskip("matplotlib")
         import matplotlib
+
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
 
@@ -108,10 +110,8 @@ class TestMatplotlibExamples:
                 g_before.add_node(gc)
                 g_before.add_edge(parent, gc)
 
-        fig, (ax1, ax2) = pu.plot_comparison(
-            g_before, g,
-            titles=("Before HOLA", "After HOLA"),
-            figsize=(14, 6)
+        fig, (_ax1, _ax2) = pu.plot_comparison(
+            g_before, g, titles=("Before HOLA", "After HOLA"), figsize=(14, 6)
         )
         comparison_path = os.path.join(OUTPUTS_DIR, "tree_comparison.png")
         fig.savefig(comparison_path, dpi=150, bbox_inches="tight")
@@ -125,6 +125,7 @@ class TestMatplotlibExamples:
         """Generate visualization using GraphBuilder."""
         pytest.importorskip("matplotlib")
         import matplotlib
+
         matplotlib.use("Agg")
 
         from pyhola import utils as pu
@@ -132,26 +133,29 @@ class TestMatplotlibExamples:
         ensure_outputs_dir()
 
         # Use GraphBuilder to create a graph
-        g = (pu.GraphBuilder()
-            .add_node(40, 25, name='A')
-            .add_node(40, 25, name='B')
-            .add_node(40, 25, name='C')
-            .add_node(40, 25, name='D')
-            .add_node(40, 25, name='E')
-            .add_edge('A', 'B')
-            .add_edge('A', 'C')
-            .add_edge('B', 'D')
-            .add_edge('C', 'D')
-            .add_edge('D', 'E')
+        g = (
+            pu.GraphBuilder()
+            .add_node(40, 25, name="A")
+            .add_node(40, 25, name="B")
+            .add_node(40, 25, name="C")
+            .add_node(40, 25, name="D")
+            .add_node(40, 25, name="E")
+            .add_edge("A", "B")
+            .add_edge("A", "C")
+            .add_edge("B", "D")
+            .add_edge("C", "D")
+            .add_edge("D", "E")
             .layout()
-            .build())
+            .build()
+        )
 
         output_path = os.path.join(OUTPUTS_DIR, "graph_builder_example.png")
         pu.save_plot(
-            g, output_path,
+            g,
+            output_path,
             title="Graph Built with GraphBuilder",
             node_color="lightgreen",
-            dpi=150
+            dpi=150,
         )
 
         assert os.path.exists(output_path)
@@ -165,8 +169,8 @@ class TestNetworkXExamples:
         pytest.importorskip("matplotlib")
         pytest.importorskip("networkx")
         import matplotlib
+
         matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
         import networkx as nx
 
         from pyhola import do_hola
@@ -186,10 +190,11 @@ class TestNetworkXExamples:
         # Save pyhola visualization
         output_path = os.path.join(OUTPUTS_DIR, "networkx_petersen_pyhola.png")
         pu.save_plot(
-            g, output_path,
+            g,
+            output_path,
             title="Petersen Graph (NetworkX -> pyhola -> HOLA)",
             node_color="lightyellow",
-            dpi=150
+            dpi=150,
         )
 
         assert os.path.exists(output_path)
@@ -199,6 +204,7 @@ class TestNetworkXExamples:
         pytest.importorskip("matplotlib")
         pytest.importorskip("networkx")
         import matplotlib
+
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
         import networkx as nx
@@ -219,15 +225,27 @@ class TestNetworkXExamples:
         # Draw with spring layout (default)
         ax1.set_title("Karate Club - Spring Layout")
         spring_pos = nx.spring_layout(nx_graph, seed=42)
-        nx.draw(nx_graph, pos=spring_pos, ax=ax1,
-                node_color="lightblue", node_size=300,
-                with_labels=True, font_size=8)
+        nx.draw(
+            nx_graph,
+            pos=spring_pos,
+            ax=ax1,
+            node_color="lightblue",
+            node_size=300,
+            with_labels=True,
+            font_size=8,
+        )
 
         # Draw with HOLA layout
         ax2.set_title("Karate Club - HOLA Layout")
-        nx.draw(nx_graph, pos=pos, ax=ax2,
-                node_color="lightgreen", node_size=300,
-                with_labels=True, font_size=8)
+        nx.draw(
+            nx_graph,
+            pos=pos,
+            ax=ax2,
+            node_color="lightgreen",
+            node_size=300,
+            with_labels=True,
+            font_size=8,
+        )
 
         output_path = os.path.join(OUTPUTS_DIR, "networkx_karate_comparison.png")
         fig.tight_layout()
@@ -241,38 +259,40 @@ class TestNetworkXExamples:
         pytest.importorskip("matplotlib")
         pytest.importorskip("networkx")
         import matplotlib
+
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
         import networkx as nx
 
-        from pyhola import do_hola
         from pyhola import utils as pu
 
         ensure_outputs_dir()
 
         # Create a pyhola graph using GraphBuilder
-        g = (pu.GraphBuilder()
-            .add_node(30, 20, name='A')
-            .add_node(30, 20, name='B')
-            .add_node(30, 20, name='C')
-            .add_node(30, 20, name='D')
-            .add_node(30, 20, name='E')
-            .add_node(30, 20, name='F')
-            .add_edge('A', 'B')
-            .add_edge('A', 'C')
-            .add_edge('B', 'D')
-            .add_edge('C', 'D')
-            .add_edge('C', 'E')
-            .add_edge('D', 'F')
-            .add_edge('E', 'F')
+        g = (
+            pu.GraphBuilder()
+            .add_node(30, 20, name="A")
+            .add_node(30, 20, name="B")
+            .add_node(30, 20, name="C")
+            .add_node(30, 20, name="D")
+            .add_node(30, 20, name="E")
+            .add_node(30, 20, name="F")
+            .add_edge("A", "B")
+            .add_edge("A", "C")
+            .add_edge("B", "D")
+            .add_edge("C", "D")
+            .add_edge("C", "E")
+            .add_edge("D", "F")
+            .add_edge("E", "F")
             .layout()
-            .build())
+            .build()
+        )
 
         # Convert to NetworkX
         nx_graph = pu.to_networkx(g, include_positions=True)
 
         # Get positions from the converted graph
-        pos = nx.get_node_attributes(nx_graph, 'pos')
+        pos = nx.get_node_attributes(nx_graph, "pos")
 
         # Create figure
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 6))
@@ -283,9 +303,16 @@ class TestNetworkXExamples:
 
         # Draw NetworkX visualization using same positions
         ax2.set_title("NetworkX Visualization (same positions)")
-        nx.draw(nx_graph, pos=pos, ax=ax2,
-                node_color="lightcoral", node_size=500,
-                with_labels=True, font_size=10, font_weight="bold")
+        nx.draw(
+            nx_graph,
+            pos=pos,
+            ax=ax2,
+            node_color="lightcoral",
+            node_size=500,
+            with_labels=True,
+            font_size=10,
+            font_weight="bold",
+        )
 
         output_path = os.path.join(OUTPUTS_DIR, "pyhola_to_networkx.png")
         fig.tight_layout()
@@ -299,6 +326,7 @@ class TestNetworkXExamples:
         pytest.importorskip("matplotlib")
         pytest.importorskip("networkx")
         import matplotlib
+
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
         import networkx as nx
@@ -323,10 +351,17 @@ class TestNetworkXExamples:
             pos = pu.layout_networkx(nx_graph, node_width=25, node_height=25)
 
             ax.set_title(f"{name} - HOLA Layout")
-            nx.draw(nx_graph, pos=pos, ax=ax,
-                    node_color="lightskyblue", node_size=400,
-                    with_labels=True, font_size=9, font_weight="bold",
-                    edge_color="gray")
+            nx.draw(
+                nx_graph,
+                pos=pos,
+                ax=ax,
+                node_color="lightskyblue",
+                node_size=400,
+                with_labels=True,
+                font_size=9,
+                font_weight="bold",
+                edge_color="gray",
+            )
 
         output_path = os.path.join(OUTPUTS_DIR, "networkx_graph_types.png")
         fig.tight_layout()

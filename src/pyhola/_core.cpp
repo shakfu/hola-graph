@@ -37,19 +37,19 @@ PYBIND11_MODULE(_core, m)
 {
     m.doc() = "pyhola._core: C++ bindings for HOLA (Human-like Orthogonal Layout Algorithm) from adaptagrams.";
 
-#ifdef VERSION_INFO
-    m.attr("__version__") = MACRO_STRINGIFY(VERSION_INFO);
-    // Parse version string to create version_info tuple
-    {
-        std::string version_str = MACRO_STRINGIFY(VERSION_INFO);
-        int major = 0, minor = 0, patch = 0;
-        sscanf(version_str.c_str(), "%d.%d.%d", &major, &minor, &patch);
-        m.attr("version_info") = py::make_tuple(major, minor, patch);
-    }
-#else
-    m.attr("__version__") = "dev";
-    m.attr("version_info") = py::make_tuple(0, 0, 0);
-#endif
+// #ifdef VERSION_INFO
+//     m.attr("__version__") = MACRO_STRINGIFY(VERSION_INFO);
+//     // Parse version string to create version_info tuple
+//     {
+//         std::string version_str = MACRO_STRINGIFY(VERSION_INFO);
+//         int major = 0, minor = 0, patch = 0;
+//         sscanf(version_str.c_str(), "%d.%d.%d", &major, &minor, &patch);
+//         m.attr("version_info") = py::make_tuple(major, minor, patch);
+//     }
+// #else
+//     m.attr("__version__") = "dev";
+//     m.attr("version_info") = py::make_tuple(0, 0, 0);
+// #endif
 
     //------------------------------------------------------------------------
     // libdialect/graphs.h

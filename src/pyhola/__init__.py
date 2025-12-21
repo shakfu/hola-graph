@@ -16,115 +16,83 @@ Example:
 """
 
 from pyhola._core import (
-    # Version info
-    __version__,
-    version_info,
-    # Main classes
-    Graph,
-    Node,
-    Edge,
-    BoundingBox,
-    # Layout options
-    HolaOpts,
-    ColaOptions,
-    # Layout algorithms
-    Tree,
     ACALayout,
-    # Constraints
+    BoundingBox,
+    ColaOptions,
+    Edge,
+    Graph,
+    HolaOpts,
+    Node,
     SepMatrix,
-    # Main functions
+    Tree,
+    avoid,
     do_hola,
     graph_from_tglf_file,
-    # Geometric types (libavoid)
-    avoid,
 )
-
-# Re-export utility functions for convenience
 from pyhola.utils import (
-    # File I/O
+    GraphBuilder,
+    apply_hola,
+    compact_layout_opts,
+    create_graph,
+    create_node,
+    from_json,
+    from_networkx,
+    graph_stats,
+    layout_context,
+    layout_networkx,
     load_graph,
+    load_json,
+    plot_comparison,
+    plot_graph,
+    print_graph_info,
+    save_json,
+    save_plot,
     save_svg,
     save_tglf,
-    load_json,
-    save_json,
-    to_json,
-    from_json,
-    # Graph building
-    create_node,
-    create_graph,
-    GraphBuilder,
-    # Layout helpers
-    apply_hola,
-    layout_context,
-    compact_layout_opts,
     spacious_layout_opts,
-    # Analysis
-    graph_stats,
-    print_graph_info,
-    # Validation
+    to_json,
+    to_networkx,
     validate_dimensions,
     validate_path,
-    # NetworkX integration
-    to_networkx,
-    from_networkx,
-    layout_networkx,
-    # Matplotlib visualization
-    plot_graph,
-    save_plot,
-    plot_comparison,
 )
 
+__version__ = "0.1.2"
+
 __all__ = [
-    # Version
-    "__version__",
-    "version_info",
-    # Core classes
-    "Graph",
-    "Node",
-    "Edge",
-    "BoundingBox",
-    # Layout options
-    "HolaOpts",
-    "ColaOptions",
-    # Layout algorithms
-    "Tree",
     "ACALayout",
-    # Constraints
+    "BoundingBox",
+    "ColaOptions",
+    "Edge",
+    "Graph",
+    "GraphBuilder",
+    "HolaOpts",
+    "Node",
     "SepMatrix",
-    # Main functions
-    "do_hola",
-    "graph_from_tglf_file",
-    # Geometric types
+    "Tree",
+    "apply_hola",
     "avoid",
-    # Utilities - File I/O
+    "compact_layout_opts",
+    "create_graph",
+    "create_node",
+    "do_hola",
+    "from_json",
+    "from_networkx",
+    "graph_from_tglf_file",
+    "graph_stats",
+    "layout_context",
+    "layout_networkx",
     "load_graph",
+    "load_json",
+    "plot_comparison",
+    "plot_graph",
+    "print_graph_info",
+    "save_json",
+    "save_plot",
     "save_svg",
     "save_tglf",
-    "load_json",
-    "save_json",
-    "to_json",
-    "from_json",
-    # Utilities - Graph building
-    "create_node",
-    "create_graph",
-    "GraphBuilder",
-    # Utilities - Layout helpers
-    "apply_hola",
-    "layout_context",
-    "compact_layout_opts",
     "spacious_layout_opts",
-    # Utilities - Analysis
-    "graph_stats",
-    "print_graph_info",
-    # Utilities - Validation
+    "to_json",
+    "to_networkx",
     "validate_dimensions",
     "validate_path",
-    # Utilities - NetworkX integration
-    "to_networkx",
-    "from_networkx",
-    "layout_networkx",
-    # Utilities - Matplotlib visualization
-    "plot_graph",
-    "save_plot",
-    "plot_comparison",
 ]

@@ -1,7 +1,7 @@
 ADAPTAGRAMS := thirdparty/adaptagrams/lib/libdialect.a
 
 .PHONY: all build rebuild cmake test clean swig-python lint \
-		format help typecheck
+		format help typecheck check
 
 all: build
 
@@ -13,6 +13,7 @@ help:
 	@echo "  test        Run pytest"
 	@echo "  lint        Run ruff linter"
 	@echo "  format      Format code with ruff"
+	@echo "  check       run lint, typecheck, and test"
 	@echo "  clean       Remove build artifacts"
 	@echo "  swig-python Build SWIG wrapper (if available)"
 	@echo "  typecheck   Run mypy type checks"
@@ -43,6 +44,8 @@ lint:
 
 format:
 	@uv run ruff format .
+
+check: lint format typecheck test
 
 clean:
 	@rm -rf .pytest_cache
