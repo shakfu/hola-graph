@@ -48,6 +48,7 @@ jobs:
           # Windows: build for x86_64
           CIBW_ARCHS_WINDOWS: "AMD64"
           # Install test dependencies and run tests
+          CIBW_TEST_REQUIRES: "pytest"
           CIBW_TEST_EXTRAS: "all"
           CIBW_TEST_COMMAND: "pytest {project}/tests -v --ignore={project}/tests/test_examples.py"
           # Skip testing on cross-compiled builds
