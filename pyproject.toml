@@ -33,6 +33,7 @@ dev = [
     "networkx>=2.6.3",
     "pytest>=7.4.4",
     "ruff>=0.1.0",
+    "twine>=6.2.0",
 ]
 
 [project.optional-dependencies]
