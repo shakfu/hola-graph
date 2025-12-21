@@ -877,7 +877,8 @@ PYBIND11_MODULE(_core, m)
     py::module_ avoid = m.def_submodule("avoid", "libavoid geometric types for obstacle avoidance routing.");
 
     py::class_<Avoid::Point, std::shared_ptr<Avoid::Point>>(avoid, "Point", "The Point class defines a point in the plane.\n\n Points consist of an x and y value.  They may also have an ID and vertex\n number associated with them.")
-        .def( py::init( [](){ return new Avoid::Point(); } ) )
+        // Note: Avoid::Point() doesn't initialize x,y - use (0,0) explicitly
+        .def( py::init( [](){ return new Avoid::Point(0.0, 0.0); } ) )
         .def( py::init<const double, const double>(), py::arg("x"), py::arg("y") )
         .def( py::init( [](Avoid::Point const &o){ return new Avoid::Point(o); } ) )
         .def_readwrite("x", &Avoid::Point::x)
