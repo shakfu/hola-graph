@@ -78,9 +78,9 @@ jobs:
           - os: ubuntu-latest
             python: "3.13"
             artifact: cibw-wheels-ubuntu-latest-x86_64
-          - os: macos-13
-            python: "3.11"
-            artifact: cibw-wheels-macos-13-x86_64
+          # - os: macos-13
+          #   python: "3.11"
+          #   artifact: cibw-wheels-macos-13-x86_64
           - os: macos-14
             python: "3.11"
             artifact: cibw-wheels-macos-14-arm64
