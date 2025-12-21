@@ -7,9 +7,10 @@ that wrap the core pyhola C++ bindings with additional functionality.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 from pyhola import _core
 from pyhola._core import Edge, Graph, Node, do_hola, graph_from_tglf_file

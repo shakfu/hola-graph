@@ -19,9 +19,9 @@ Based on the research paper: [HOLA: Human-like Orthogonal Network Layout](https:
 
 ### Requirements
 
-- Python 3.7+
+- Python 3.9+
 - C++14 compatible compiler
-- pybind11
+- CMake 3.18+
 
 ### Building
 
@@ -31,18 +31,17 @@ git clone https://github.com/shakfu/pyhola.git
 cd pyhola
 
 # Build (downloads and compiles adaptagrams automatically)
-make
-# or
 make build
 
 # Run tests to verify installation
 make test
 ```
 
-Alternative build via CMake:
+Or build directly with uv/pip:
 
 ```bash
-make cmake
+uv build   # Creates wheel and sdist in dist/
+pip install .
 ```
 
 ## Quick Start

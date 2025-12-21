@@ -4,11 +4,11 @@ Remaining tasks from PROJECT_REVIEW.md.
 
 ## High Priority
 
-- [ ] Add CI/CD pipeline (GitHub Actions for build/test on multiple platforms)
+- [x] Add CI/CD pipeline (GitHub Actions for build/test on multiple platforms)
 
 ## Medium Priority
 
-- [ ] Add `__iter__` for Graph (yield nodes/edges for Pythonic iteration)
+- [x] Add `__iter__` for Graph (yield nodes/edges for Pythonic iteration)
 - [ ] Fix mixed build outputs (`.so` files in `src/` should go to `build/`)
 - [ ] Create Python wrapper layer (`src/pyhola/graph.py` with enhanced API)
 - [ ] Layout algorithm options presets (compact, readable, etc.)

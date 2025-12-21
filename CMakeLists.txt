@@ -1,30 +1,30 @@
-cmake_minimum_required(VERSION 3.18...3.22)
+cmake_minimum_required(VERSION 3.18...3.30)
 
-project(pyhola_project)
+project(pyhola VERSION "${SKBUILD_PROJECT_VERSION}" LANGUAGES CXX)
 
-option(BUILD_PYHOLA_BINDER "enable pyhola binder version")
+# Build adaptagrams if not present
+set(ADAPTAGRAMS_DIR "${CMAKE_SOURCE_DIR}/thirdparty/adaptagrams")
+if(NOT EXISTS "${ADAPTAGRAMS_DIR}")
+    message(STATUS "Adaptagrams not found, running setup script...")
+    execute_process(
+        COMMAND bash "${CMAKE_SOURCE_DIR}/scripts/setup.sh"
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+        RESULT_VARIABLE SETUP_RESULT
+    )
+    if(NOT SETUP_RESULT EQUAL 0)
+        message(FATAL_ERROR "Failed to setup adaptagrams dependency")
+    endif()
+endif()
 
-find_package(Python 3.8 COMPONENTS Interpreter Development.Module REQUIRED)
-
-if (NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+# Set default build type
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Choose the type of build." FORCE)
     set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS "Debug" "Release" "MinSizeRel" "RelWithDebInfo")
 endif()
 
-# Detect the installed pybind11 package and import it into CMake
-execute_process(
-    COMMAND "${Python_EXECUTABLE}" -m pybind11 --cmakedir
-    OUTPUT_STRIP_TRAILING_WHITESPACE OUTPUT_VARIABLE PB_DIR)
-list(APPEND CMAKE_PREFIX_PATH "${PB_DIR}")
+# Find Python and pybind11
+find_package(Python 3.9 COMPONENTS Interpreter Development.Module REQUIRED)
 find_package(pybind11 CONFIG REQUIRED)
 
-
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
-
-# add subprojects
+# Add source subdirectory
 add_subdirectory(src)
-
-if(BUILD_PYHOLA_BINDER)
-add_subdirectory(bind)
-endif()
-

@@ -1,12 +1,12 @@
 [project]
 name = "pyhola"
-version = "0.1.2"
+version = "0.1.3"
 description = "A pybind11 wrapper to adaptagrams HOLA: Human-like Orthogonal Layout Algorithm."
 readme = "README.md"
 authors = [
-    { name = "Shakeeb Alireza" }
+    { name = "Shakeeb Alireza", email = "me@example.org" }
 ]
-requires-python = ">=3.7"
+requires-python = ">=3.9"
 license = "MIT"
 keywords = ["graph", "layout", "hola", "orthogonal", "diagram", "visualization"]
 classifiers = [
@@ -14,11 +14,10 @@ classifiers = [
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: C++",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.7",
-    "Programming Language :: Python :: 3.8",
     "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
@@ -48,25 +47,30 @@ Repository = "https://github.com/shakfu/pyhola"
 Issues = "https://github.com/shakfu/pyhola/issues"
 
 [build-system]
-requires = [
-    "setuptools>=42",
-    "pybind11>=2.10.0",
-]
-build-backend = "setuptools.build_meta"
+requires = ["scikit-build-core>=0.11", "pybind11>=2.10"]
+build-backend = "scikit_build_core.build"
 
-[tool.setuptools]
-include-package-data = true
-packages = ["pyhola"]
-
-[tool.setuptools.package-dir]
-"" = "src"
-
-[tool.setuptools.package-data]
-pyhola = ["py.typed", "_core.pyi"]
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+wheel.install-dir = "pyhola"
+wheel.packages = ["src/pyhola"]
+sdist.include = ["scripts/*"]
 
 [tool.cibuildwheel]
-test-command = "python {project}/tests/test.py"
-test-skip = "*universal2:arm64"
+build = "cp39-* cp310-* cp311-* cp312-* cp313-*"
+skip = "*-win32 *-manylinux_i686 *-musllinux_* pp*"
+test-extras = "all"
+test-command = "pytest {project}/tests -v --ignore={project}/tests/test_examples.py"
+test-skip = "*-macosx_arm64 *-macosx_universal2:arm64"
+
+[tool.cibuildwheel.macos]
+archs = ["x86_64", "arm64"]
+
+[tool.cibuildwheel.linux]
+archs = ["x86_64"]
+
+[tool.cibuildwheel.windows]
+archs = ["AMD64"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "build"]
@@ -79,7 +83,7 @@ warn_unused_configs = true
 ignore_missing_imports = true
 
 [tool.ruff]
-target-version = "py37"
+target-version = "py39"
 
 [tool.ruff.lint]
 extend-select = [
@@ -89,4 +93,3 @@ extend-select = [
   "RUF", # Ruff-specific
   "UP",  # pyupgrade
 ]
-

@@ -7,9 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.3]
+
+### Changed
+
+- **BREAKING**: Migrated build system from setuptools to scikit-build-core
+  - Removed `setup.py` and `MANIFEST.in`
+  - CMake is now the sole build system
+  - Requires Python 3.9+ (was 3.7+)
+
 ## [0.1.2]
 
 ### Added
+
 - `tests/test_examples.py` with matplotlib and NetworkX visualization examples
   - Generates example outputs to `build/test-outputs/` during test runs
   - Includes before/after layout comparisons, NetworkX integration demos
@@ -21,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `__str__` methods for Node and Edge classes
 
 ### Changed
+
 - **BREAKING**: Restructured as proper Python package `pyhola`:
   - C++ extension now at `pyhola._core` (was top-level `pyhola` module)
   - Utilities now at `pyhola.utils` (was `pyhola_utils`)
@@ -30,11 +41,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - License changed from public domain to MIT
 
 ### Fixed
+
 - Return value policies for raw pointer returns now use `reference_internal` to prevent dangling pointers
 
 ## [0.1.1]
 
 ### Added
+
 - Type stubs (`pyhola.pyi`) for IDE autocompletion and type checking
 - `pyhola_utils` module with enhanced Python API:
   - `load_graph()`, `save_svg()`, `save_tglf()` for file operations
@@ -56,11 +69,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CONTRIBUTING.md with development guidelines
 
 ### Changed
+
 - macOS deployment target now auto-detected instead of hardcoded
 - Improved docstrings throughout C++ bindings
 - Updated Makefile with `lint`, `format`, and `rebuild` targets
 
 ### Fixed
+
 - Typo "ndoes" corrected to "nodes" in `pad_all_nodes` docstring
 - Empty docstrings for rotation and projection methods
 - Incorrect `avoid` submodule description
@@ -68,6 +83,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.0]
 
 ### Added
+
 - Initial release
 - Python bindings for HOLA layout algorithm via pybind11
 - Core classes: `Graph`, `Node`, `Edge`

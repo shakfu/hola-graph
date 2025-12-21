@@ -13,18 +13,22 @@ Thank you for your interest in contributing to pyhola! This document provides gu
 ### Getting Started
 
 1. Clone the repository:
+
    ```bash
    git clone https://github.com/shakfu/pyhola.git
    cd pyhola
    ```
 
 2. Build and install in development mode:
+
    ```bash
    make build
    ```
+
    This will automatically download and build the adaptagrams dependency.
 
 3. Run tests:
+
    ```bash
    make test
    ```
@@ -84,6 +88,7 @@ When modifying C++ bindings:
 4. Add tests for new functionality
 
 Example:
+
 ```cpp
 .def("my_method", &Graph::myMethod,
      "Description of what the method does.",
@@ -108,6 +113,7 @@ When adding Python utilities:
 ## Pull Request Process
 
 1. Create a feature branch:
+
    ```bash
    git checkout -b feature/your-feature-name
    ```
@@ -118,11 +124,13 @@ When adding Python utilities:
    - No linting errors (`make lint`)
 
 3. Commit with a descriptive message:
+
    ```bash
    git commit -m "Add feature: description of changes"
    ```
 
 4. Push and create a pull request:
+
    ```bash
    git push origin feature/your-feature-name
    ```
@@ -135,11 +143,13 @@ When adding Python utilities:
 ## Code Style
 
 ### Python
+
 - Follow PEP 8
 - Use type hints
 - Maximum line length: 88 characters (ruff default)
 
 ### C++
+
 - Use C++14 features
 - Follow existing code style in `pyhola.cpp`
 - Use `py::arg()` for all function parameters
