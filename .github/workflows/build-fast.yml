@@ -62,6 +62,25 @@ jobs:
           name: cibw-wheels-${{ matrix.os }}-${{ matrix.archs }}
           path: ./wheelhouse/*.whl
 
+  collect_wheels:
+    name: Collect all wheels
+    needs: [build_wheels, build_sdist]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cibw-*
+          path: dist
+          merge-multiple: true
+
+      - name: List collected files
+        run: ls -la dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pyhola-dist
+          path: dist/
+
   test_wheels:
     name: Test ${{ matrix.os }} py${{ matrix.python }}
     needs: build_wheels
