@@ -108,10 +108,10 @@ PYBIND11_MODULE(_core, m)
         .def("update_nodes_from_rects", [](Graph &o) -> void { return o.updateNodesFromRects(); }, "Update Node positions based on internal vpsc Rectangles.")
         .def("update_nodes_from_rects", [](Graph &o, bool const &a0) -> void { return o.updateNodesFromRects(a0); }, "Update Node positions based on internal vpsc Rectangles.", py::arg("xAxis"))
         .def("update_nodes_from_rects", (void (Graph::*)(bool, bool)) &Graph::updateNodesFromRects, "For use with various layout actions, this method asks the Graph to update Node positions based on its internal vpsc Rectangles that were used in the layout operation.", py::arg("xAxis"), py::arg("yAxis"))
-        .def("update_cola_graph_rep", &Graph::updateColaGraphRep, "Refresh, as needed, the data structures necessary for applying the methods of libcola to this Graph.", py::return_value_policy::automatic)
-        .def("build_root_cluster", &Graph::buildRootCluster, "Build a cola::RootCluster based on the node clusters specified in a ColaOptions object.", py::return_value_policy::automatic, py::arg("opts"))
-        .def("get_cola_graph_rep", &Graph::getColaGraphRep, "Access the cola graph rep for this Graph.", py::return_value_policy::automatic)
-        .def("get_sep_matrix", &Graph::getSepMatrix, "Access the separation matrix for this Graph.", py::return_value_policy::automatic)
+        .def("update_cola_graph_rep", &Graph::updateColaGraphRep, "Refresh, as needed, the data structures necessary for applying the methods of libcola to this Graph.", py::return_value_policy::reference_internal)
+        .def("build_root_cluster", &Graph::buildRootCluster, "Build a cola::RootCluster based on the node clusters specified in a ColaOptions object.", py::return_value_policy::reference_internal, py::arg("opts"))
+        .def("get_cola_graph_rep", &Graph::getColaGraphRep, "Access the cola graph rep for this Graph.", py::return_value_policy::reference_internal)
+        .def("get_sep_matrix", &Graph::getSepMatrix, "Access the separation matrix for this Graph.", py::return_value_policy::reference_internal)
         .def("push_node_positions", &Graph::pushNodePositions, "Save node positions on internal stack.")
         .def("pop_node_positions", &Graph::popNodePositions, "Restore node positions from internal stack.")
         .def("set_edge_thickness", &Graph::setEdgeThickness, "Set the edge thickness.", py::arg("t"))
@@ -129,6 +129,9 @@ PYBIND11_MODULE(_core, m)
         .def("__repr__", [](const Graph &g) {
             return "<pyhola.Graph with " + std::to_string(g.getNumNodes()) + " nodes and " + std::to_string(g.getNumEdges()) + " edges>";
         })
+        .def("__str__", [](const Graph &g) {
+            return "Graph(" + std::to_string(g.getNumNodes()) + " nodes, " + std::to_string(g.getNumEdges()) + " edges)";
+        })
         .def("__len__", &Graph::getNumNodes, "Return the number of nodes in the graph.")
         .def("get_nodes", [](Graph &g) {
             auto nodes = g.getNodeLookup();
@@ -141,6 +144,30 @@ PYBIND11_MODULE(_core, m)
         .def("__contains__", [](Graph &g, unsigned int id) {
             return g.hasNode(id);
         }, "Check if a node with the given ID exists in the graph.", py::arg("id"))
+        .def("__iter__", [](Graph &g) {
+            auto nodes = g.getNodeLookup();
+            std::vector<Node_SP> nodeList;
+            nodeList.reserve(nodes.size());
+            for (auto &pair : nodes) {
+                nodeList.push_back(pair.second);
+            }
+            return py::cast(nodeList).attr("__iter__")();
+        }, "Iterate over all nodes in the graph.")
+        .def("add_nodes", [](Graph &g, const std::vector<Node_SP> &nodes) {
+            for (auto &node : nodes) {
+                g.addNode(node, true);
+            }
+        }, "Add multiple nodes to the graph.", py::arg("nodes"))
+        .def("clear", [](Graph &g) {
+            auto nodes = g.getNodeLookup();
+            std::vector<unsigned int> nodeIds;
+            for (auto &pair : nodes) {
+                nodeIds.push_back(pair.first);
+            }
+            for (auto id : nodeIds) {
+                g.severAndRemoveNode(id);
+            }
+        }, "Remove all nodes and edges from the graph.")
         ;
 
     py::class_<Node, Node_SP>(m, "Node")
@@ -154,7 +181,7 @@ PYBIND11_MODULE(_core, m)
         .def("translate", &Node::translate, "adjust centre pos", "dx"_a, "dy"_a)
 
         .def("set_graph", &Node::setGraph, "Tell the Node which Graph it belongs to.", py::arg("graph"))
-        .def("get_graph", &Node::getGraph, "Access the Graph to which the Node belongs.", py::return_value_policy::automatic)
+        .def("get_graph", &Node::getGraph, "Access the Graph to which the Node belongs.", py::return_value_policy::reference_internal)
         .def("remove_edge", &Node::removeEdge, "Remove an incident Edge.", py::arg("edge"))
         .def("copy_geometry", &Node::copyGeometry, "Give this Node the same coordinates and dimensions as another.", py::arg("other"))
         .def("copy_other_ghost_properties", &Node::copyOtherGhostProperties, "Copy other properties of Ghost nodes besides geometry.", py::arg("other"))
@@ -180,6 +207,15 @@ PYBIND11_MODULE(_core, m)
             auto dims = n.getDimensions();
             return "<pyhola.Node id=" + std::to_string(n.id()) + " w=" + std::to_string(dims.first) + " h=" + std::to_string(dims.second) + ">";
         })
+        .def("__str__", [](const Node &n) {
+            auto centre = n.getCentre();
+            auto dims = n.getDimensions();
+            return "Node " + std::to_string(n.id()) + " at (" +
+                   std::to_string(static_cast<int>(centre.x)) + ", " +
+                   std::to_string(static_cast<int>(centre.y)) + ") size " +
+                   std::to_string(static_cast<int>(dims.first)) + "x" +
+                   std::to_string(static_cast<int>(dims.second));
+        })
         ;
 
     py::class_<Edge, Edge_SP>(m, "Edge")
@@ -199,6 +235,9 @@ PYBIND11_MODULE(_core, m)
 		.def("build_route_from_bends", &Edge::buildRouteFromBends, "Build a connector route based on the bend nodes.")
         .def("__repr__", [](const Edge &e) {
             return "<pyhola.Edge id=" + std::to_string(e.id()) + ">";
+        })
+        .def("__str__", [](const Edge &e) {
+            return "Edge " + std::to_string(e.id());
         })
         ;
 
@@ -326,7 +365,7 @@ PYBIND11_MODULE(_core, m)
         .def("updateSepMatrix", (void (ACALayout::*)()) &ACALayout::updateSepMatrix, "Update the SepMatrix of the Graph on which this ACALayout was built (if any).\n\nC++: ACALayout::updateSepMatrix() --> void")
         .def("updateSepMatrix", (void (ACALayout::*)(class SepMatrix &, const class std::map<unsigned long, unsigned int, struct std::less<unsigned long>, class std::allocator<struct std::pair<const unsigned long, unsigned int> > > &)) &ACALayout::updateSepMatrix, "Update a given SepMatrix with all the ordered alignment constraints generated\n        by this ACA layout.\n\n \n  the SepMatrix to be updated.\n \n\n  a mapping from Rectangle indices back to the IDs of the Nodes they represent.\n\nC++: ACALayout::updateSepMatrix(class SepMatrix &, const class std::map<unsigned long, unsigned int, struct std::less<unsigned long>, class std::allocator<struct std::pair<const unsigned long, unsigned int> > > &) --> void", py::arg("M"), py::arg("ix2id"))
         .def("outputInstanceToSVG", (void (ACALayout::*)(std::string)) &ACALayout::outputInstanceToSVG, "C++: ACALayout::outputInstanceToSVG(std::string) --> void", py::arg("filename"))
-        .def("getFDLayout", (class cola::ConstrainedFDLayout * (ACALayout::*)()) &ACALayout::getFDLayout, "C++: ACALayout::getFDLayout() --> class cola::ConstrainedFDLayout *", py::return_value_policy::automatic)
+        .def("getFDLayout", (class cola::ConstrainedFDLayout * (ACALayout::*)()) &ACALayout::getFDLayout, "C++: ACALayout::getFDLayout() --> class cola::ConstrainedFDLayout *", py::return_value_policy::reference_internal)
         .def("addBendPointPenalty", (void (ACALayout::*)(bool)) &ACALayout::addBendPointPenalty, "Control whether we avoid making bend points.\n\n We refer to a node of degree 2 as a \"bend point\" when one of its\n edges has been aligned horizontally and the other vertically.\n\n The default value of addBendPointPenalty is true. In this case a penalty\n score is added when choosing the next alignment in order to postpone\n creating bend points until no other choices remain.\n\n If set to false then there is no penalty score to postpone the creation\n of bend points.\n\n When there is both bend point penalty and leaf penalty (see below), then\n bend points will be created before leaf edges are aligned. This can be\n reversed by altering the BP_PENALTY and LEAF_PENALTY constants.\n\nC++: ACALayout::addBendPointPenalty(bool) --> void", py::arg("b"))
         .def("favourLongEdges", (void (ACALayout::*)(bool)) &ACALayout::favourLongEdges, "Prefer long edges instead of ones that are close to aligned.\n\n This defaults to 'false', in which case ACA prefers to align edges that\n are almost aligned already. When set to 'true' it will instead choose\n the longest edges first.\n\nC++: ACALayout::favourLongEdges(bool) --> void", py::arg("b"))
         .def("postponeLeaves", (void (ACALayout::*)(bool)) &ACALayout::postponeLeaves, "Say whether alignment of leaf edges should be saved for last.\n\n The default value is true.\n\nC++: ACALayout::postponeLeaves(bool) --> void", py::arg("b"))
@@ -340,10 +379,10 @@ PYBIND11_MODULE(_core, m)
         .def("nodesAreAligned", (bool (ACALayout::*)(int, int) const) &ACALayout::nodesAreAligned, "C++: ACALayout::nodesAreAligned(int, int) const --> bool", py::arg("i"), py::arg("j"))
         .def("layoutPeriod", (void (ACALayout::*)(unsigned int)) &ACALayout::layoutPeriod, "C++: ACALayout::layoutPeriod(unsigned int) --> void", py::arg("p"))
         .def("doFinalLayout", (void (ACALayout::*)(bool)) &ACALayout::doFinalLayout, "C++: ACALayout::doFinalLayout(bool) --> void", py::arg("b"))
-        .def("initOrdAlign", (struct OrderedAlignment * (ACALayout::*)(int, enum ACASepFlag) const) &ACALayout::initOrdAlign, "C++: ACALayout::initOrdAlign(int, enum ACASepFlag) const --> struct OrderedAlignment *", py::return_value_policy::automatic, py::arg("j"), py::arg("sf"))
-        .def("initOrdAlign", [](ACALayout const &o, int const & a0, int const & a1, enum ACASepFlag const & a2) -> OrderedAlignment * { return o.initOrdAlign(a0, a1, a2); }, "", py::return_value_policy::automatic, py::arg("s"), py::arg("t"), py::arg("sf"))
-        .def("initOrdAlign", (struct OrderedAlignment * (ACALayout::*)(int, int, enum ACASepFlag, int) const) &ACALayout::initOrdAlign, "C++: ACALayout::initOrdAlign(int, int, enum ACASepFlag, int) const --> struct OrderedAlignment *", py::return_value_policy::automatic, py::arg("s"), py::arg("t"), py::arg("sf"), py::arg("edgeIndex"))
-        .def("mostRecentOA", (struct OrderedAlignment * (ACALayout::*)()) &ACALayout::mostRecentOA, "C++: ACALayout::mostRecentOA() --> struct OrderedAlignment *", py::return_value_policy::automatic)
+        .def("initOrdAlign", (struct OrderedAlignment * (ACALayout::*)(int, enum ACASepFlag) const) &ACALayout::initOrdAlign, "C++: ACALayout::initOrdAlign(int, enum ACASepFlag) const --> struct OrderedAlignment *", py::return_value_policy::reference_internal, py::arg("j"), py::arg("sf"))
+        .def("initOrdAlign", [](ACALayout const &o, int const & a0, int const & a1, enum ACASepFlag const & a2) -> OrderedAlignment * { return o.initOrdAlign(a0, a1, a2); }, "", py::return_value_policy::reference_internal, py::arg("s"), py::arg("t"), py::arg("sf"))
+        .def("initOrdAlign", (struct OrderedAlignment * (ACALayout::*)(int, int, enum ACASepFlag, int) const) &ACALayout::initOrdAlign, "C++: ACALayout::initOrdAlign(int, int, enum ACASepFlag, int) const --> struct OrderedAlignment *", py::return_value_policy::reference_internal, py::arg("s"), py::arg("t"), py::arg("sf"), py::arg("edgeIndex"))
+        .def("mostRecentOA", (struct OrderedAlignment * (ACALayout::*)()) &ACALayout::mostRecentOA, "C++: ACALayout::mostRecentOA() --> struct OrderedAlignment *", py::return_value_policy::reference_internal)
         .def("writeAlignmentTable", (std::string (ACALayout::*)() const) &ACALayout::writeAlignmentTable, "C++: ACALayout::writeAlignmentTable() const --> std::string")
         .def("writeStateForNodeIds", (std::string (ACALayout::*)(unsigned int, unsigned int)) &ACALayout::writeStateForNodeIds, "C++: ACALayout::writeStateForNodeIds(unsigned int, unsigned int) --> std::string", py::arg("id1"), py::arg("id2"))
         ;
@@ -541,7 +580,7 @@ PYBIND11_MODULE(_core, m)
         .def("areVAligned", (bool (SepMatrix::*)(unsigned int, unsigned int) const) &SepMatrix::areVAligned, "Check whether two nodes are vertically aligned.\n\nC++: SepMatrix::areVAligned(unsigned int, unsigned int) const --> bool", py::arg("id1"), py::arg("id2"))
         .def("writeTglf", (std::string (SepMatrix::*)(class std::map<unsigned int, unsigned int, struct std::less<unsigned int>, class std::allocator<struct std::pair<const unsigned int, unsigned int> > >) const) &SepMatrix::writeTglf, "Write a representation of all constraints in the format of\n         the SEPCO'S section of the TGLF file format.\n \n\n  Mapping from internal Node IDs to external IDs for the TGLF output.\n\nC++: SepMatrix::writeTglf(class std::map<unsigned int, unsigned int, struct std::less<unsigned int>, class std::allocator<struct std::pair<const unsigned int, unsigned int> > >) const --> std::string", py::arg("id2ext"))
         .def("setGraph", (void (SepMatrix::*)(class Graph *)) &SepMatrix::setGraph, "Set the related Graph.\n\nC++: SepMatrix::setGraph(class Graph *) --> void", py::arg("G"))
-        .def("getGraph", (class Graph * (SepMatrix::*)()) &SepMatrix::getGraph, "Get the Graph.\n\nC++: SepMatrix::getGraph() --> class Graph *", py::return_value_policy::automatic)
+        .def("getGraph", (class Graph * (SepMatrix::*)()) &SepMatrix::getGraph, "Get the Graph.\n\nC++: SepMatrix::getGraph() --> class Graph *", py::return_value_policy::reference_internal)
         .def("roundGapsUpward", (void (SepMatrix::*)()) &SepMatrix::roundGapsUpward, "Round gaps up to next largest integer. Useful if desiring to move all nodes to\n         integer coordaintes.\n\nC++: SepMatrix::roundGapsUpward() --> void")
         .def("setExtraBdryGap", (void (SepMatrix::*)(double)) &SepMatrix::setExtraBdryGap, "Set a global value to be added onto the gap value for all GapType::BDRY constraints.\n\nC++: SepMatrix::setExtraBdryGap(double) --> void", py::arg("extraBdryGap"))
         .def("getExtraBdryGap", (double (SepMatrix::*)() const) &SepMatrix::getExtraBdryGap, "C++: SepMatrix::getExtraBdryGap() const --> double")

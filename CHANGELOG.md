@@ -13,7 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tests/test_examples.py` with matplotlib and NetworkX visualization examples
   - Generates example outputs to `build/test-outputs/` during test runs
   - Includes before/after layout comparisons, NetworkX integration demos
-- Test suite expanded to 96 tests
+- New Graph methods:
+  - `__iter__`: iterate over nodes with `for node in graph:`
+  - `__str__`: user-friendly string representation
+  - `add_nodes(nodes)`: bulk add multiple nodes
+  - `clear()`: remove all nodes and edges
+- `__str__` methods for Node and Edge classes
 
 ### Changed
 - **BREAKING**: Restructured as proper Python package `pyhola`:
@@ -23,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Import `from pyhola import Graph, Node, do_hola, GraphBuilder` works as before
 - Rewrote `README.md` with comprehensive documentation
 - License changed from public domain to MIT
+
+### Fixed
+- Return value policies for raw pointer returns now use `reference_internal` to prevent dangling pointers
 
 ## [0.1.1]
 

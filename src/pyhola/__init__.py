@@ -56,8 +56,6 @@ from pyhola.utils import (
     validate_path,
 )
 
-__version__ = "0.1.2"
-
 __all__ = [
     "ACALayout",
     "BoundingBox",

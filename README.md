@@ -31,6 +31,8 @@ git clone https://github.com/shakfu/pyhola.git
 cd pyhola
 
 # Build (downloads and compiles adaptagrams automatically)
+make
+# or
 make build
 
 # Run tests to verify installation
@@ -190,16 +192,22 @@ g = load_json("graph.json")
 ```python
 g.add_node(node)           # Add a node
 g.add_node(w, h)           # Create and add node with dimensions
+g.add_nodes(nodes)         # Add multiple nodes at once
 g.add_edge(src, dst)       # Add edge between nodes
 g.get_nodes()              # Get list of all nodes
 g.get_num_nodes()          # Count nodes
 g.get_num_edges()          # Count edges
+g.clear()                  # Remove all nodes and edges
 g.to_svg()                 # Export as SVG string
 g.to_tglf()                # Export as TGLF string
 g.translate(dx, dy)        # Move entire graph
 g.rotate_90cw()            # Rotate 90 degrees clockwise
 g.push_node_positions()    # Save current positions
 g.pop_node_positions()     # Restore saved positions
+
+# Iteration
+for node in g:             # Iterate over all nodes
+    print(node)
 ```
 
 ### Node Methods

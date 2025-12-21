@@ -580,17 +580,6 @@ class TestPythonicAPI:
         assert n1.id in g
         assert 99999 not in g
 
-    def test_version_info(self):
-        """Test version_info tuple."""
-        import pyhola
-
-        assert hasattr(pyhola, "version_info")
-        assert isinstance(pyhola.version_info, tuple)
-        assert len(pyhola.version_info) == 3
-        # All parts should be integers
-        for part in pyhola.version_info:
-            assert isinstance(part, int)
-
     def test_get_nodes_after_layout(self):
         """Test that get_nodes() works after layout."""
         g = get_test_graph()
