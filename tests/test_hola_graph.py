@@ -1,4 +1,4 @@
-"""Comprehensive test suite for pyhola."""
+"""Comprehensive test suite for hola-graph."""
 
 import os
 import sys
@@ -11,12 +11,18 @@ BUILD_DIR = join(os.path.dirname(PARENT_DIR), "build")
 OUTPUTS_DIR = join(BUILD_DIR, "test-outputs")
 
 try:
-    import pyhola  # noqa: F401
+    import hola_graph  # noqa: F401
 except ImportError:
-    # assumes pyhola has just been built in the project directory
+    # assumes hola_graph has just been built in the project directory
     sys.path.insert(0, BUILD_DIR)
 
-from pyhola import Edge, Graph, Node, do_hola, graph_from_tglf_file  # noqa: E402
+from hola_graph._core import (  # noqa: E402
+    Edge,
+    Graph,
+    Node,
+    do_hola,
+    graph_from_tglf_file,
+)
 
 
 def output(g, name):
@@ -63,7 +69,7 @@ class TestGraph:
         """Test Graph.__repr__ method."""
         g = Graph()
         repr_str = repr(g)
-        assert "pyhola.Graph" in repr_str
+        assert "hola_graph.Graph" in repr_str
         assert "0 nodes" in repr_str
         assert "0 edges" in repr_str
 
@@ -135,7 +141,7 @@ class TestNode:
         """Test Node.__repr__ method."""
         n = Node.allocate(15.5, 25.5)
         repr_str = repr(n)
-        assert "pyhola.Node" in repr_str
+        assert "hola_graph.Node" in repr_str
         assert "id=" in repr_str
         assert "w=" in repr_str
         assert "h=" in repr_str
@@ -245,7 +251,7 @@ class TestEdge:
         n2 = Node.allocate(20.0, 20.0)
         e = Edge.allocate(n1, n2)
         repr_str = repr(e)
-        assert "pyhola.Edge" in repr_str
+        assert "hola_graph.Edge" in repr_str
         assert "id=" in repr_str
 
     def test_edge_id(self):
@@ -309,7 +315,7 @@ class TestOptions:
 
     def test_hola_opts_creation(self):
         """Test HolaOpts creation."""
-        from pyhola import HolaOpts
+        from hola_graph._core import HolaOpts
 
         opts = HolaOpts()
         # Verify default values exist
@@ -318,7 +324,7 @@ class TestOptions:
 
     def test_hola_opts_modification(self):
         """Test modifying HolaOpts."""
-        from pyhola import HolaOpts
+        from hola_graph._core import HolaOpts
 
         opts = HolaOpts()
         opts.nodePaddingScalar = 2.0
@@ -326,7 +332,7 @@ class TestOptions:
 
     def test_cola_options_creation(self):
         """Test ColaOptions creation."""
-        from pyhola import ColaOptions
+        from hola_graph._core import ColaOptions
 
         opts = ColaOptions()
         assert hasattr(opts, "idealEdgeLength")
@@ -334,7 +340,7 @@ class TestOptions:
 
     def test_do_hola_with_opts(self):
         """Test HOLA with custom options."""
-        from pyhola import HolaOpts
+        from hola_graph._core import HolaOpts
 
         g = get_test_graph()
         opts = HolaOpts()
@@ -353,7 +359,7 @@ class TestBoundingBox:
 
     def test_bounding_box_creation(self):
         """Test BoundingBox creation."""
-        from pyhola import BoundingBox
+        from hola_graph._core import BoundingBox
 
         bb = BoundingBox(0.0, 100.0, 0.0, 50.0)
         assert bb.x == 0.0
@@ -363,7 +369,7 @@ class TestBoundingBox:
 
     def test_bounding_box_dimensions(self):
         """Test BoundingBox width and height."""
-        from pyhola import BoundingBox
+        from hola_graph._core import BoundingBox
 
         bb = BoundingBox(0.0, 100.0, 0.0, 50.0)
         assert bb.w() == 100.0
@@ -387,7 +393,7 @@ class TestAvoidSubmodule:
 
     def test_point_creation(self):
         """Test Point creation."""
-        from pyhola import avoid
+        from hola_graph._core import avoid
 
         p = avoid.Point(10.0, 20.0)
         assert p.x == 10.0
@@ -395,7 +401,7 @@ class TestAvoidSubmodule:
 
     def test_point_default(self):
         """Test Point default constructor."""
-        from pyhola import avoid
+        from hola_graph._core import avoid
 
         p = avoid.Point()
         assert p.x == 0.0
@@ -403,7 +409,7 @@ class TestAvoidSubmodule:
 
     def test_point_equality(self):
         """Test Point equality comparison."""
-        from pyhola import avoid
+        from hola_graph._core import avoid
 
         p1 = avoid.Point(10.0, 20.0)
         p2 = avoid.Point(10.0, 20.0)
@@ -413,7 +419,7 @@ class TestAvoidSubmodule:
 
     def test_point_arithmetic(self):
         """Test Point arithmetic operations."""
-        from pyhola import avoid
+        from hola_graph._core import avoid
 
         p1 = avoid.Point(10.0, 20.0)
         p2 = avoid.Point(5.0, 10.0)
@@ -428,7 +434,7 @@ class TestAvoidSubmodule:
 
     def test_box_creation(self):
         """Test Box creation."""
-        from pyhola import avoid
+        from hola_graph._core import avoid
 
         b = avoid.Box()
         assert hasattr(b, "min")
@@ -436,7 +442,7 @@ class TestAvoidSubmodule:
 
     def test_rectangle_creation(self):
         """Test Rectangle creation."""
-        from pyhola import avoid
+        from hola_graph._core import avoid
 
         tl = avoid.Point(0.0, 0.0)
         br = avoid.Point(100.0, 50.0)
@@ -600,19 +606,19 @@ class TestPythonicAPI:
 # =============================================================================
 
 
-class TestPyholaUtils:
-    """Tests for pyhola_utils module."""
+class TestHolaGraphUtils:
+    """Tests for hola_graph.utils module."""
 
     def test_load_graph(self):
         """Test load_graph function."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         g = pu.load_graph(os.path.join(PARENT_DIR, "test_graph.tglf"))
         assert g.get_num_nodes() == 30
 
     def test_load_graph_file_not_found(self):
         """Test load_graph with missing file."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         with pytest.raises(FileNotFoundError):
             pu.load_graph("/nonexistent/path.tglf")
@@ -621,7 +627,7 @@ class TestPyholaUtils:
         """Test load_graph with wrong file extension."""
         import tempfile
 
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as f:
             f.write(b"test")
@@ -634,7 +640,7 @@ class TestPyholaUtils:
 
     def test_graph_stats(self):
         """Test graph_stats function."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         g = get_test_graph()
         stats = pu.graph_stats(g)
@@ -648,7 +654,7 @@ class TestPyholaUtils:
 
     def test_apply_hola_chaining(self):
         """Test apply_hola returns graph for chaining."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         g = get_test_graph()
         result = pu.apply_hola(g)
@@ -656,7 +662,7 @@ class TestPyholaUtils:
 
     def test_layout_context(self):
         """Test layout_context context manager."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         g = Graph()
         n = Node.allocate(10.0, 10.0)
@@ -676,7 +682,7 @@ class TestPyholaUtils:
 
     def test_graph_builder(self):
         """Test GraphBuilder class."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         g = (
             pu.GraphBuilder()
@@ -693,14 +699,14 @@ class TestPyholaUtils:
 
     def test_compact_layout_opts(self):
         """Test compact_layout_opts preset."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         opts = pu.compact_layout_opts()
         assert opts.nodePaddingScalar == 0.5
 
     def test_spacious_layout_opts(self):
         """Test spacious_layout_opts preset."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         opts = pu.spacious_layout_opts()
         assert opts.nodePaddingScalar == 2.0
@@ -718,7 +724,7 @@ class TestJSONImportExport:
         """Test basic JSON export."""
         import json
 
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         g = Graph()
         n1 = Node.allocate(10.0, 20.0)
@@ -740,7 +746,7 @@ class TestJSONImportExport:
         """Test that JSON export includes correct node data."""
         import json
 
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         g = Graph()
         n = Node.allocate(100.0, 200.0, 30.0, 40.0)  # x, y, w, h
@@ -757,7 +763,7 @@ class TestJSONImportExport:
 
     def test_from_json_basic(self):
         """Test basic JSON import."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         json_str = """{
             "nodes": [
@@ -775,7 +781,7 @@ class TestJSONImportExport:
 
     def test_from_json_positions(self):
         """Test that JSON import sets positions correctly."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         json_str = """{
             "nodes": [
@@ -793,7 +799,7 @@ class TestJSONImportExport:
 
     def test_json_roundtrip(self):
         """Test JSON export/import roundtrip."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         # Create original graph
         g1 = Graph()
@@ -814,7 +820,7 @@ class TestJSONImportExport:
         """Test save_json and load_json functions."""
         import tempfile
 
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         g1 = Graph()
         n1 = Node.allocate(10.0, 20.0)
@@ -836,7 +842,7 @@ class TestJSONImportExport:
 
     def test_from_json_missing_nodes_field(self):
         """Test from_json with invalid JSON data."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         with pytest.raises(ValueError):
             pu.from_json('{"edges": []}')
@@ -852,7 +858,7 @@ class TestInputValidation:
 
     def test_validate_dimensions_positive(self):
         """Test validate_dimensions accepts positive values."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         # Should not raise
         pu.validate_dimensions(10.0, 20.0)
@@ -861,49 +867,49 @@ class TestInputValidation:
 
     def test_validate_dimensions_zero_width(self):
         """Test validate_dimensions rejects zero width."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         with pytest.raises(ValueError, match="width must be positive"):
             pu.validate_dimensions(0.0, 10.0)
 
     def test_validate_dimensions_zero_height(self):
         """Test validate_dimensions rejects zero height."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         with pytest.raises(ValueError, match="height must be positive"):
             pu.validate_dimensions(10.0, 0.0)
 
     def test_validate_dimensions_negative_width(self):
         """Test validate_dimensions rejects negative width."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         with pytest.raises(ValueError, match="width must be positive"):
             pu.validate_dimensions(-5.0, 10.0)
 
     def test_validate_dimensions_negative_height(self):
         """Test validate_dimensions rejects negative height."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         with pytest.raises(ValueError, match="height must be positive"):
             pu.validate_dimensions(10.0, -5.0)
 
     def test_validate_dimensions_with_context(self):
         """Test validate_dimensions includes context in error."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         with pytest.raises(ValueError, match="my_context"):
             pu.validate_dimensions(-5.0, 10.0, context="my_context")
 
     def test_validate_path_exists(self):
         """Test validate_path with existing file."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         path = pu.validate_path(os.path.join(PARENT_DIR, "test_graph.tglf"))
         assert path.exists()
 
     def test_validate_path_not_found(self):
         """Test validate_path with non-existent file."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         with pytest.raises(FileNotFoundError, match="File not found"):
             pu.validate_path("/nonexistent/path.txt")
@@ -912,7 +918,7 @@ class TestInputValidation:
         """Test validate_path with wrong file extension."""
         import tempfile
 
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as f:
             temp_path = f.name
@@ -925,7 +931,7 @@ class TestInputValidation:
 
     def test_validate_path_no_existence_check(self):
         """Test validate_path with must_exist=False."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         # Should not raise even though file doesn't exist
         path = pu.validate_path("/nonexistent/path.txt", must_exist=False)
@@ -933,7 +939,7 @@ class TestInputValidation:
 
     def test_create_node_valid(self):
         """Test create_node with valid dimensions."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         node = pu.create_node(10.0, 20.0)
         dims = node.get_dimensions()
@@ -941,7 +947,7 @@ class TestInputValidation:
 
     def test_create_node_with_position(self):
         """Test create_node with position."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         node = pu.create_node(10.0, 20.0, x=50.0, y=100.0)
         dims = node.get_dimensions()
@@ -952,21 +958,21 @@ class TestInputValidation:
 
     def test_create_node_invalid_width(self):
         """Test create_node rejects invalid width."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         with pytest.raises(ValueError, match="width must be positive"):
             pu.create_node(0.0, 10.0)
 
     def test_create_node_invalid_height(self):
         """Test create_node rejects invalid height."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         with pytest.raises(ValueError, match="height must be positive"):
             pu.create_node(10.0, -5.0)
 
     def test_graph_builder_validates_dimensions(self):
         """Test GraphBuilder validates node dimensions."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         builder = pu.GraphBuilder()
         with pytest.raises(ValueError, match="width must be positive"):
@@ -974,14 +980,14 @@ class TestInputValidation:
 
     def test_create_graph_validates_dimensions(self):
         """Test create_graph validates node dimensions."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         with pytest.raises(ValueError, match="width must be positive"):
             pu.create_graph(((0.0, 10.0), (20.0, 20.0)))
 
     def test_from_json_validates_dimensions(self):
         """Test from_json validates node dimensions."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         json_str = """{
             "nodes": [
@@ -997,7 +1003,7 @@ class TestInputValidation:
         """Test load_json validates file extension."""
         import tempfile
 
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as f:
             f.write(b'{"nodes": [], "edges": []}')
@@ -1020,7 +1026,7 @@ class TestMatplotlibVisualization:
 
     def test_plot_graph_import(self):
         """Test that plot_graph can be imported."""
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         assert hasattr(pu, "plot_graph")
         assert hasattr(pu, "save_plot")
@@ -1031,7 +1037,7 @@ class TestMatplotlibVisualization:
         pytest.importorskip("matplotlib")
         import matplotlib
 
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         matplotlib.use("Agg")  # Use non-interactive backend
 
@@ -1046,7 +1052,7 @@ class TestMatplotlibVisualization:
         pytest.importorskip("matplotlib")
         import matplotlib
 
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         matplotlib.use("Agg")
 
@@ -1059,7 +1065,7 @@ class TestMatplotlibVisualization:
         pytest.importorskip("matplotlib")
         import matplotlib
 
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         matplotlib.use("Agg")
 
@@ -1085,7 +1091,7 @@ class TestMatplotlibVisualization:
         pytest.importorskip("matplotlib")
         import matplotlib
 
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         matplotlib.use("Agg")
         import tempfile
@@ -1114,7 +1120,7 @@ class TestMatplotlibVisualization:
         pytest.importorskip("matplotlib")
         import matplotlib
 
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         matplotlib.use("Agg")
 

@@ -1,4 +1,4 @@
-# pyhola
+# hola-graph
 
 A Python wrapper for the HOLA (Human-like Orthogonal Layout Algorithm) from the [adaptagrams](https://github.com/mjwybrow/adaptagrams) C++ library. HOLA produces graph layouts that approximate what a human would create - clean, orthogonal, and aesthetically pleasing.
 
@@ -7,10 +7,10 @@ Based on the research paper: [HOLA: Human-like Orthogonal Network Layout](https:
 ## Features
 
 - **HOLA Layout Algorithm**: Produces human-like orthogonal graph layouts
-- **Pythonic API**: Graph, Node, and Edge classes with intuitive methods
-- **GraphBuilder**: Fluent API for constructing graphs
+- **High-Level API**: `HolaGraph`, `HolaNode`, `HolaEdge` classes with Pythonic interface
+- **Low-Level Bindings**: Direct access to C++ classes via `hola_graph._core`
 - **File I/O**: Load/save graphs in TGLF format, export to SVG and JSON
-- **NetworkX Integration**: Convert between pyhola and NetworkX graphs
+- **NetworkX Integration**: Convert between hola-graph and NetworkX graphs
 - **Matplotlib Visualization**: Plot graphs directly with customizable styling
 - **Layout Options**: Configurable via HolaOpts and ColaOptions classes
 - **Geometric Types**: Point, Box, Polygon, Rectangle from libavoid
@@ -27,8 +27,8 @@ Based on the research paper: [HOLA: Human-like Orthogonal Network Layout](https:
 
 ```bash
 # Clone the repository
-git clone https://github.com/shakfu/pyhola.git
-cd pyhola
+git clone https://github.com/shakfu/hola-graph.git
+cd hola_graph
 
 # Build (downloads and compiles adaptagrams automatically)
 make build
@@ -46,10 +46,58 @@ pip install .
 
 ## Quick Start
 
-### Basic Usage
+### Basic Usage (High-Level API)
 
 ```python
-from pyhola import Graph, Node, do_hola
+from hola_graph import HolaGraph
+
+# Create a graph
+g = HolaGraph()
+
+# Add nodes (width, height) - returns the created node
+a = g.add_node(30, 20, label="A")
+b = g.add_node(30, 20, label="B")
+c = g.add_node(30, 20, label="C")
+
+# Connect nodes
+g.connect(a, b)
+g.connect(b, c)
+
+# Apply HOLA layout
+g.layout()
+
+# Export to SVG
+g.to_svg("graph.svg")
+
+# Access node properties
+print(f"Node A position: ({a.x}, {a.y})")
+print(f"Node A size: {a.width} x {a.height}")
+```
+
+### Loading from File
+
+```python
+from hola_graph import HolaGraph
+
+# Load, layout, and export
+g = HolaGraph.from_tglf("input.tglf")
+g.layout()
+g.to_svg("output.svg")
+
+# Iterate over nodes and edges
+for node in g.nodes:
+    print(f"{node.label}: ({node.x}, {node.y})")
+
+for edge in g.edges:
+    print(f"Edge {edge.id}: {edge.source} -> {edge.target}")
+```
+
+### Low-Level API (Direct C++ Bindings)
+
+For advanced use cases, access the C++ bindings directly:
+
+```python
+from hola_graph._core import Graph, Node, Edge, do_hola, HolaOpts
 
 # Create a graph
 g = Graph()
@@ -57,172 +105,137 @@ g = Graph()
 # Add nodes (width, height)
 n1 = Node.allocate(30, 20)
 n2 = Node.allocate(30, 20)
-n3 = Node.allocate(30, 20)
-
 g.add_node(n1)
 g.add_node(n2)
-g.add_node(n3)
-
-# Add edges
 g.add_edge(n1, n2)
-g.add_edge(n2, n3)
 
-# Apply HOLA layout
-do_hola(g)
+# Apply layout with options
+opts = HolaOpts()
+opts.nodePaddingScalar = 1.5
+do_hola(g, opts)
 
-# Export to SVG
+# Export
 with open("graph.svg", "w") as f:
     f.write(g.to_svg())
-```
-
-### Using GraphBuilder
-
-```python
-from pyhola import GraphBuilder, apply_hola
-
-g = (GraphBuilder()
-    .add_node(30, 20, name='A')
-    .add_node(30, 20, name='B')
-    .add_node(30, 20, name='C')
-    .add_edge('A', 'B')
-    .add_edge('B', 'C')
-    .layout()
-    .build())
-```
-
-### Loading from File
-
-```python
-from pyhola import graph_from_tglf_file, do_hola
-from pyhola import save_svg
-
-g = graph_from_tglf_file("input.tglf")
-do_hola(g)
-save_svg(g, "output.svg")
-```
-
-### With Layout Options
-
-```python
-from pyhola import Graph, Node, HolaOpts, do_hola
-
-g = Graph()
-# ... add nodes and edges ...
-
-opts = HolaOpts()
-opts.nodePaddingScalar = 1.5  # More spacing between nodes
-opts.preferConvexTrees = True
-
-do_hola(g, opts)
 ```
 
 ### NetworkX Integration
 
 ```python
 import networkx as nx
-from pyhola import from_networkx, to_networkx, layout_networkx
-from pyhola import do_hola
+from hola_graph import utils as pu
 
 # Create from NetworkX graph
 nx_graph = nx.karate_club_graph()
-g = from_networkx(nx_graph, node_width=25, node_height=25)
-do_hola(g)
+g = pu.from_networkx(nx_graph, node_width=25, node_height=25)
+pu.apply_hola(g)
 
 # Or get positions for NetworkX visualization
-pos = layout_networkx(nx_graph)
+pos = pu.layout_networkx(nx_graph)
 nx.draw(nx_graph, pos=pos)
 ```
 
 ### Matplotlib Visualization
 
 ```python
-from pyhola import load_graph, plot_graph, save_plot
-from pyhola import do_hola
+from hola_graph import utils as pu
 import matplotlib.pyplot as plt
 
-g = load_graph("graph.tglf")
-do_hola(g)
+g = pu.load_graph("graph.tglf")
+pu.apply_hola(g)
 
 # Display
-plot_graph(g, title="My Graph", node_color="lightgreen")
+pu.plot_graph(g, title="My Graph", node_color="lightgreen")
 plt.show()
 
 # Or save to file
-save_plot(g, "graph.png", dpi=150)
+pu.save_plot(g, "graph.png", dpi=150)
 ```
 
 ### JSON Serialization
 
 ```python
-from pyhola import to_json, from_json, save_json, load_json
+from hola_graph import utils as pu
 
 # Export to JSON
-json_str = to_json(g)
-save_json(g, "graph.json")
+json_str = pu.to_json(g)
+pu.save_json(g, "graph.json")
 
 # Import from JSON
-g = from_json(json_str)
-g = load_json("graph.json")
+g = pu.from_json(json_str)
+g = pu.load_json("graph.json")
 ```
 
 ## API Reference
 
-### Core Classes
+### High-Level API (hola_graph)
 
 | Class | Description |
 |-------|-------------|
-| `Graph` | Container for nodes and edges |
-| `Node` | Graph vertex with position and dimensions |
-| `Edge` | Connection between two nodes |
+| `HolaGraph` | Main graph class with Pythonic interface |
+| `HolaNode` | Node with position, size, and label properties |
+| `HolaEdge` | Frozen dataclass representing an edge |
+
+#### HolaGraph Methods
+
+```python
+# Construction
+g = HolaGraph()                     # Create empty graph
+g = HolaGraph.from_tglf(path)       # Load from TGLF file
+
+# Adding nodes and edges
+node = g.add_node(w, h)             # Add node, returns HolaNode
+node = g.add_node(w, h, label="A")  # Add node with label
+g.connect(node1, node2)             # Connect two nodes
+
+# Layout and export
+g.layout()                          # Apply HOLA layout
+g.layout(opts)                      # Apply with HolaOpts
+g.to_svg(path)                      # Export to SVG file
+svg_str = g.to_svg()                # Get SVG as string
+tglf_str = g.to_tglf()              # Get TGLF as string
+
+# Properties
+g.nodes                             # List of HolaNode objects
+g.edges                             # List of HolaEdge objects
+len(g)                              # Number of nodes
+```
+
+#### HolaNode Properties
+
+```python
+node.id                             # Unique node ID
+node.label                          # Node label (auto-generated if not set)
+node.x, node.y                      # Center position
+node.position                       # (x, y) tuple
+node.width, node.height             # Dimensions
+node.size                           # (width, height) tuple
+```
+
+#### HolaEdge Attributes
+
+```python
+edge.id                             # Unique edge ID
+edge.source                         # Source node ID
+edge.target                         # Target node ID
+```
+
+### Low-Level API (hola_graph._core)
+
+| Class | Description |
+|-------|-------------|
+| `Graph` | C++ graph container |
+| `Node` | C++ graph vertex |
+| `Edge` | C++ connection between nodes |
 | `HolaOpts` | Configuration for HOLA algorithm |
 | `ColaOptions` | Configuration for constraint-based layout |
-| `Tree` | Hierarchical tree structure |
-| `ACALayout` | Adaptive Constrained Alignment layout |
-
-### Key Functions
 
 | Function | Description |
 |----------|-------------|
 | `do_hola(graph, opts=None)` | Apply HOLA layout algorithm |
 | `graph_from_tglf_file(path)` | Load graph from TGLF file |
 
-### Graph Methods
-
-```python
-g.add_node(node)           # Add a node
-g.add_node(w, h)           # Create and add node with dimensions
-g.add_nodes(nodes)         # Add multiple nodes at once
-g.add_edge(src, dst)       # Add edge between nodes
-g.get_nodes()              # Get list of all nodes
-g.get_num_nodes()          # Count nodes
-g.get_num_edges()          # Count edges
-g.clear()                  # Remove all nodes and edges
-g.to_svg()                 # Export as SVG string
-g.to_tglf()                # Export as TGLF string
-g.translate(dx, dy)        # Move entire graph
-g.rotate_90cw()            # Rotate 90 degrees clockwise
-g.push_node_positions()    # Save current positions
-g.pop_node_positions()     # Restore saved positions
-
-# Iteration
-for node in g:             # Iterate over all nodes
-    print(node)
-```
-
-### Node Methods
-
-```python
-Node.allocate(w, h)        # Create node with dimensions
-Node.allocate(x, y, w, h)  # Create node with position and dimensions
-node.get_centre()          # Get center point
-node.set_centre(x, y)      # Set center position
-node.get_dimensions()      # Get (width, height)
-node.set_dims(w, h)        # Set dimensions
-node.translate(dx, dy)     # Move node
-node.get_degree()          # Count connected edges
-```
-
-### Utility Functions (pyhola.utils)
+### Utility Functions (hola_graph.utils)
 
 ```python
 # File I/O
@@ -268,7 +281,7 @@ pip install matplotlib  # For visualization
 Or install all optional dependencies:
 
 ```bash
-pip install pyhola[all]
+pip install hola-graph[all]
 ```
 
 ## SWIG Wrapper

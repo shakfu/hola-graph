@@ -24,8 +24,8 @@ class TestMatplotlibExamples:
 
         matplotlib.use("Agg")
 
-        from pyhola import Graph, Node, do_hola
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
+        from hola_graph._core import Graph, Node, do_hola
 
         ensure_outputs_dir()
 
@@ -57,8 +57,8 @@ class TestMatplotlibExamples:
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
 
-        from pyhola import Graph, Node, do_hola
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
+        from hola_graph._core import Graph, Node, do_hola
 
         ensure_outputs_dir()
 
@@ -128,7 +128,7 @@ class TestMatplotlibExamples:
 
         matplotlib.use("Agg")
 
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         ensure_outputs_dir()
 
@@ -164,8 +164,8 @@ class TestMatplotlibExamples:
 class TestNetworkXExamples:
     """Generate NetworkX integration examples."""
 
-    def test_networkx_to_pyhola(self):
-        """Convert NetworkX graph to pyhola and visualize."""
+    def test_networkx_to_hola_graph(self):
+        """Convert NetworkX graph to hola_graph and visualize."""
         pytest.importorskip("matplotlib")
         pytest.importorskip("networkx")
         import matplotlib
@@ -173,26 +173,26 @@ class TestNetworkXExamples:
         matplotlib.use("Agg")
         import networkx as nx
 
-        from pyhola import do_hola
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
+        from hola_graph._core import do_hola
 
         ensure_outputs_dir()
 
         # Create a NetworkX graph (Petersen graph - a classic example)
         nx_graph = nx.petersen_graph()
 
-        # Convert to pyhola
+        # Convert to hola_graph
         g = pu.from_networkx(nx_graph, node_width=25, node_height=25)
 
         # Apply HOLA layout
         do_hola(g)
 
-        # Save pyhola visualization
-        output_path = os.path.join(OUTPUTS_DIR, "networkx_petersen_pyhola.png")
+        # Save hola_graph visualization
+        output_path = os.path.join(OUTPUTS_DIR, "networkx_petersen_hola_graph.png")
         pu.save_plot(
             g,
             output_path,
-            title="Petersen Graph (NetworkX -> pyhola -> HOLA)",
+            title="Petersen Graph (NetworkX -> hola_graph -> HOLA)",
             node_color="lightyellow",
             dpi=150,
         )
@@ -209,7 +209,7 @@ class TestNetworkXExamples:
         import matplotlib.pyplot as plt
         import networkx as nx
 
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         ensure_outputs_dir()
 
@@ -254,8 +254,8 @@ class TestNetworkXExamples:
 
         assert os.path.exists(output_path)
 
-    def test_pyhola_to_networkx(self):
-        """Convert pyhola graph to NetworkX and visualize both."""
+    def test_hola_graph_to_networkx(self):
+        """Convert hola_graph graph to NetworkX and visualize both."""
         pytest.importorskip("matplotlib")
         pytest.importorskip("networkx")
         import matplotlib
@@ -264,11 +264,11 @@ class TestNetworkXExamples:
         import matplotlib.pyplot as plt
         import networkx as nx
 
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         ensure_outputs_dir()
 
-        # Create a pyhola graph using GraphBuilder
+        # Create a hola_graph graph using GraphBuilder
         g = (
             pu.GraphBuilder()
             .add_node(30, 20, name="A")
@@ -297,8 +297,8 @@ class TestNetworkXExamples:
         # Create figure
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 6))
 
-        # Draw pyhola visualization
-        ax1.set_title("pyhola Visualization")
+        # Draw hola_graph visualization
+        ax1.set_title("hola_graph Visualization")
         pu.plot_graph(g, ax=ax1, node_color="lightcoral")
 
         # Draw NetworkX visualization using same positions
@@ -314,7 +314,7 @@ class TestNetworkXExamples:
             font_weight="bold",
         )
 
-        output_path = os.path.join(OUTPUTS_DIR, "pyhola_to_networkx.png")
+        output_path = os.path.join(OUTPUTS_DIR, "hola_graph_to_networkx.png")
         fig.tight_layout()
         fig.savefig(output_path, dpi=150, bbox_inches="tight")
         plt.close(fig)
@@ -331,7 +331,7 @@ class TestNetworkXExamples:
         import matplotlib.pyplot as plt
         import networkx as nx
 
-        from pyhola import utils as pu
+        from hola_graph import utils as pu
 
         ensure_outputs_dir()
 

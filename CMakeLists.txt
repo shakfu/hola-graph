@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.18...3.30)
 
-project(pyhola VERSION "${SKBUILD_PROJECT_VERSION}" LANGUAGES CXX)
+project(hola-graph VERSION "${SKBUILD_PROJECT_VERSION}" LANGUAGES CXX)
 
 # Build adaptagrams if not present
 set(ADAPTAGRAMS_DIR "${CMAKE_SOURCE_DIR}/thirdparty/adaptagrams")

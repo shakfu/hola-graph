@@ -10,15 +10,15 @@ Remaining tasks from PROJECT_REVIEW.md.
 
 - [x] Add `__iter__` for Graph (yield nodes/edges for Pythonic iteration)
 - [ ] Fix mixed build outputs (`.so` files in `src/` should go to `build/`)
-- [ ] Create Python wrapper layer (`src/pyhola/graph.py` with enhanced API)
+- [ ] Create Python wrapper layer (`src/hola_graph/graph.py` with enhanced API)
 - [ ] Layout algorithm options presets (compact, readable, etc.)
 
 ## Low Priority
 
-- [ ] Fix typos in pyhola.cpp (line 111: "ndoes" -> "nodes")
-- [ ] Fix empty docstrings in pyhola.cpp (lines 85-87, 100-101)
+- [ ] Fix typos in hola_graph.cpp (line 111: "ndoes" -> "nodes")
+- [ ] Fix empty docstrings in hola_graph.cpp (lines 85-87, 100-101)
 - [ ] Fix avoid submodule description (line 808: "example" -> proper description)
-- [ ] Replace deprecated `<string.h>` with `<cstring>` in pyhola.cpp
+- [ ] Replace deprecated `<string.h>` with `<cstring>` in hola_graph.cpp
 - [ ] Incremental layout support (LayoutSession class)
 
 ## Completed

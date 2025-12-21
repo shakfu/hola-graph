@@ -1,7 +1,7 @@
-"""Enhanced Python utilities for pyhola.
+"""Enhanced Python utilities for hola_graph.
 
 This module provides Pythonic convenience functions and classes
-that wrap the core pyhola C++ bindings with additional functionality.
+that wrap the core hola_graph C++ bindings with additional functionality.
 """
 
 from __future__ import annotations
@@ -12,8 +12,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from pyhola import _core
-from pyhola._core import Edge, Graph, Node, do_hola, graph_from_tglf_file
+from hola_graph import _core
+from hola_graph._core import Edge, Graph, Node, do_hola, graph_from_tglf_file
 
 # =============================================================================
 # Input Validation
@@ -409,22 +409,22 @@ def spacious_layout_opts() -> _core.HolaOpts:
 
 
 def to_networkx(graph: Graph, include_positions: bool = True):
-    """Convert a pyhola Graph to a NetworkX graph.
+    """Convert a hola_graph Graph to a NetworkX graph.
 
     Requires networkx to be installed.
 
     Args:
-        graph: The pyhola Graph to convert.
+        graph: The hola_graph Graph to convert.
         include_positions: If True, include node positions as 'pos' attribute.
 
     Returns:
-        A networkx.Graph with nodes and edges from the pyhola graph.
+        A networkx.Graph with nodes and edges from the hola_graph graph.
 
     Raises:
         ImportError: If networkx is not installed.
 
     Example:
-        >>> import pyhola_utils as pu
+        >>> import hola_graph_utils as pu
         >>> g = pu.load_graph("graph.tglf")
         >>> do_hola(g)
         >>> nx_graph = pu.to_networkx(g)
@@ -504,7 +504,7 @@ def from_networkx(
     node_height: float = 20.0,
     use_positions: bool = True,
 ) -> Graph:
-    """Create a pyhola Graph from a NetworkX graph.
+    """Create a hola_graph Graph from a NetworkX graph.
 
     Requires networkx to be installed.
 
@@ -515,7 +515,7 @@ def from_networkx(
         use_positions: If True, use 'pos' attribute from nodes if available.
 
     Returns:
-        A pyhola Graph with the same structure.
+        A hola_graph Graph with the same structure.
 
     Raises:
         ImportError: If networkx is not installed.
@@ -523,7 +523,7 @@ def from_networkx(
 
     Example:
         >>> import networkx as nx
-        >>> import pyhola_utils as pu
+        >>> import hola_graph_utils as pu
         >>> nx_graph = nx.karate_club_graph()
         >>> g = pu.from_networkx(nx_graph)
         >>> do_hola(g)
@@ -540,7 +540,7 @@ def from_networkx(
     validate_dimensions(node_width, node_height, context="from_networkx defaults")
 
     g = Graph()
-    node_map = {}  # Map from nx node ID to pyhola Node
+    node_map = {}  # Map from nx node ID to hola_graph Node
 
     # Add nodes
     for nx_node in nx_graph.nodes():
@@ -581,7 +581,7 @@ def layout_networkx(
 ) -> dict:
     """Apply HOLA layout to a NetworkX graph and return positions.
 
-    This is a convenience function that converts to pyhola, applies layout,
+    This is a convenience function that converts to hola_graph, applies layout,
     and returns the positions in NetworkX-compatible format.
 
     Args:
@@ -598,12 +598,12 @@ def layout_networkx(
 
     Example:
         >>> import networkx as nx
-        >>> import pyhola_utils as pu
+        >>> import hola_graph_utils as pu
         >>> G = nx.karate_club_graph()
         >>> pos = pu.layout_networkx(G)
         >>> nx.draw(G, pos=pos)
     """
-    # Convert to pyhola
+    # Convert to hola_graph
     g = from_networkx(nx_graph, node_width, node_height, use_positions=False)
 
     # Apply layout
@@ -614,11 +614,11 @@ def layout_networkx(
     node_list = list(nx_graph.nodes())
 
     # Match by order (since we added nodes in the same order)
-    pyhola_nodes = g.get_nodes()
-    for i, pyhola_node in enumerate(pyhola_nodes):
+    hola_graph_nodes = g.get_nodes()
+    for i, hola_graph_node in enumerate(hola_graph_nodes):
         if i < len(node_list):
             nx_node = node_list[i]
-            centre = pyhola_node.get_centre()
+            centre = hola_graph_node.get_centre()
             positions[nx_node] = (centre.x, centre.y)
 
     return positions
@@ -630,13 +630,13 @@ def layout_networkx(
 
 
 def to_json(graph: Graph, indent: int | None = 2) -> str:
-    """Export a pyhola Graph to JSON format.
+    """Export a hola_graph Graph to JSON format.
 
     The JSON format includes nodes with their positions and dimensions,
     and edges with source/target node IDs.
 
     Args:
-        graph: The pyhola Graph to export.
+        graph: The hola_graph Graph to export.
         indent: Indentation level for pretty printing. None for compact output.
 
     Returns:
@@ -728,14 +728,14 @@ def _parse_tglf_edges_list(tglf_content: str) -> list[dict[str, int]]:
 
 
 def from_json(json_data: str | dict[str, Any], apply_positions: bool = True) -> Graph:
-    """Create a pyhola Graph from JSON data.
+    """Create a hola_graph Graph from JSON data.
 
     Args:
         json_data: JSON string or dictionary with graph data.
         apply_positions: If True, set node positions from JSON data.
 
     Returns:
-        A new pyhola Graph.
+        A new hola_graph Graph.
 
     Raises:
         ValueError: If JSON data is invalid or missing required fields.
@@ -853,13 +853,13 @@ def plot_graph(
     title: str | None = None,
     figsize: tuple[float, float] = (10, 8),
 ):
-    """Plot a pyhola Graph using matplotlib.
+    """Plot a hola_graph Graph using matplotlib.
 
     Renders nodes as rectangles with their actual dimensions and edges as
     lines connecting node centers.
 
     Args:
-        graph: The pyhola Graph to plot.
+        graph: The hola_graph Graph to plot.
         ax: Optional matplotlib Axes to plot on. If None, creates new figure.
         show_node_ids: If True, display node IDs as labels.
         node_color: Fill color for nodes.
@@ -879,7 +879,7 @@ def plot_graph(
         ImportError: If matplotlib is not installed.
 
     Example:
-        >>> import pyhola_utils as pu
+        >>> import hola_graph_utils as pu
         >>> g = pu.load_graph("graph.tglf")
         >>> do_hola(g)
         >>> ax = pu.plot_graph(g, title="My Graph")
@@ -1005,7 +1005,7 @@ def save_plot(graph: Graph, path: str | Path, dpi: int = 150, **kwargs) -> None:
     """Save a graph visualization to an image file.
 
     Args:
-        graph: The pyhola Graph to plot.
+        graph: The hola_graph Graph to plot.
         path: Output path for the image file (supports png, pdf, svg, etc.).
         dpi: Resolution in dots per inch.
         **kwargs: Additional arguments passed to plot_graph().
@@ -1014,7 +1014,7 @@ def save_plot(graph: Graph, path: str | Path, dpi: int = 150, **kwargs) -> None:
         ImportError: If matplotlib is not installed.
 
     Example:
-        >>> import pyhola_utils as pu
+        >>> import hola_graph_utils as pu
         >>> g = pu.load_graph("graph.tglf")
         >>> do_hola(g)
         >>> pu.save_plot(g, "output.png", title="My Graph")
@@ -1061,7 +1061,7 @@ def plot_comparison(
         ImportError: If matplotlib is not installed.
 
     Example:
-        >>> import pyhola_utils as pu
+        >>> import hola_graph_utils as pu
         >>> g = pu.load_graph("graph.tglf")
         >>> # Save original positions
         >>> g.push_node_positions()

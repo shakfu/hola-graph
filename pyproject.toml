@@ -1,5 +1,5 @@
 [project]
-name = "pyhola"
+name = "hola-graph"
 version = "0.1.3"
 description = "A pybind11 wrapper to adaptagrams HOLA: Human-like Orthogonal Layout Algorithm."
 readme = "README.md"
@@ -41,9 +41,9 @@ plot = ["matplotlib>=3.5"]
 all = ["networkx>=2.6", "matplotlib>=3.5"]
 
 [project.urls]
-Homepage = "https://github.com/shakfu/pyhola"
-Repository = "https://github.com/shakfu/pyhola"
-Issues = "https://github.com/shakfu/pyhola/issues"
+Homepage = "https://github.com/shakfu/hola-graph"
+Repository = "https://github.com/shakfu/hola-graph"
+Issues = "https://github.com/shakfu/hola-graph/issues"
 
 [build-system]
 requires = ["scikit-build-core>=0.11", "pybind11>=2.10"]
@@ -51,8 +51,8 @@ build-backend = "scikit_build_core.build"
 
 [tool.scikit-build]
 minimum-version = "build-system.requires"
-wheel.install-dir = "pyhola"
-wheel.packages = ["src/pyhola"]
+wheel.install-dir = "hola_graph"
+wheel.packages = ["src/hola_graph"]
 sdist.include = ["scripts/*"]
 
 [tool.cibuildwheel]
@@ -60,7 +60,7 @@ build = "cp39-* cp310-* cp311-* cp312-* cp313-*"
 # Windows disabled: adaptagrams uses deprecated C++ features removed in C++17
 skip = "*-win* *-manylinux_i686 *-musllinux_* pp*"
 test-extras = "all"
-test-command = "pytest {project}/tests -v --ignore={project}/tests/test_examples.py"
+test-command = "pytest {project}/tests -v --ignore={project}/tests/test_examples.py -o pythonpath="
 test-skip = "*-macosx_arm64 *-macosx_universal2:arm64"
 
 [tool.cibuildwheel.macos]

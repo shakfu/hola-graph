@@ -1,7 +1,7 @@
 .PHONY: build rebuild test clean swig-python lint format help typecheck check dist
 
 build:
-	@uv sync --reinstall-package pyhola
+	@uv sync --reinstall-package hola-graph
 
 rebuild: clean build
 
@@ -29,12 +29,12 @@ swig-python:
 
 clean:
 	@rm -rf .pytest_cache
-	@rm -rf __pycache__ tests/__pycache__ src/__pycache__ src/pyhola/__pycache__
+	@rm -rf __pycache__ tests/__pycache__ src/__pycache__ src/hola-graph/__pycache__
 	@rm -rf build thirdparty .venv dist
-	@rm -rf src/*.so src/*.egg-info src/pyhola/*.so
+	@rm -rf src/*.so src/*.egg-info src/hola-graph/*.so
 
 help:
-	@echo "pyhola build targets:"
+	@echo "hola-graph build targets:"
 	@echo "  build       Build and install via uv (default)"
 	@echo "  rebuild     Clean and rebuild"
 	@echo "  dist        Build wheel and sdist to dist/"

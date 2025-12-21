@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- New high-level Pythonic API with `HolaGraph`, `HolaNode`, and `HolaEdge` classes
+  - `HolaGraph`: wrapper with `add_node()`, `connect()`, `layout()`, `to_svg()` methods
+  - `HolaNode`: node wrapper with `position`, `size`, `x`, `y`, `width`, `height`, `label` properties
+  - `HolaEdge`: frozen dataclass with `source`, `target`, `id` attributes
+  - Optional node labels with auto-generation (A, B, C, ... Z, AA, AB, ...)
+  - Load from TGLF files with `HolaGraph.from_tglf()`
+  - Iterate over nodes and edges with `graph.nodes` and `graph.edges` properties
+
+### Changed
+
+- **BREAKING**: Renamed project from `pyhola` to `hola-graph`
+  - PyPI package: `hola-graph` (install with `pip install hola-graph`)
+  - Python import: `hola_graph` (use `import hola_graph`)
+  - All internal references updated to new naming
+- **BREAKING**: Default exports changed to new high-level API only
+  - `from hola_graph import HolaGraph, HolaNode, HolaEdge` (new default)
+  - Low-level C++ bindings moved to `hola_graph._core` module
+  - Use `from hola_graph._core import Graph, Node, Edge, do_hola` for direct C++ access
+  - Utilities remain at `from hola_graph import utils`
+
+### Fixed
+
+- Fixed Linux build: disabled LTO to prevent "plugin needed to handle lto object" linker error
+- Fixed Linux linking: use `--start-group`/`--end-group` for static library circular dependencies
+- Fixed `avoid.Point()` default constructor to initialize x,y to 0.0 (was uninitialized)
+- Fixed CI wheel tests: override pythonpath to test installed wheel instead of source directory
+
 ## [0.1.3]
 
 ### Changed

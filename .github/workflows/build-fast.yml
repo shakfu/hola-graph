@@ -78,7 +78,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: pyhola-dist
+          name: hola-graph-dist
           path: dist/
 
   test_wheels:
@@ -124,7 +124,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install pytest networkx matplotlib
-          python -m pip install pyhola --no-index --find-links wheelhouse
+          python -m pip install hola-graph --no-index --find-links wheelhouse
 
       - name: Run tests
         # Override pythonpath to use installed wheel, not src/
@@ -137,7 +137,7 @@ jobs:
     if: github.event_name == 'release' && github.event.action == 'published'
     environment:
       name: pypi
-      url: https://pypi.org/p/pyhola
+      url: https://pypi.org/p/hola-graph
     permissions:
       id-token: write
 

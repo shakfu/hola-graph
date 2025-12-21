@@ -1,6 +1,6 @@
-# Contributing to pyhola
+# Contributing to hola-graph
 
-Thank you for your interest in contributing to pyhola! This document provides guidelines and instructions for contributing.
+Thank you for your interest in contributing to hola-graph! This document provides guidelines and instructions for contributing.
 
 ## Development Setup
 
@@ -15,8 +15,8 @@ Thank you for your interest in contributing to pyhola! This document provides gu
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/shakfu/pyhola.git
-   cd pyhola
+   git clone https://github.com/shakfu/hola-graph.git
+   cd hola-graph
    ```
 
 2. Build and install in development mode:
@@ -48,7 +48,7 @@ make cmake     # Build using CMake (alternative)
 ```bash
 make test                                    # Run all tests
 uv run pytest -v                             # Verbose output
-uv run pytest tests/test_pyhola.py::TestGraph  # Run specific test class
+uv run pytest tests/test_hola_graph.py::TestGraph  # Run specific test class
 uv run pytest -k "test_node"                 # Run tests matching pattern
 ```
 
@@ -62,13 +62,13 @@ make format    # Format code with ruff
 ## Project Structure
 
 ```
-pyhola/
+hola-graph/
 ├── src/
-│   ├── pyhola.cpp       # C++ pybind11 bindings
-│   ├── pyhola.pyi       # Type stubs
-│   └── pyhola_utils.py  # Python utilities
+│   ├── hola_graph.cpp       # C++ pybind11 bindings
+│   ├── hola_graph.pyi       # Type stubs
+│   └── hola_graph_utils.py  # Python utilities
 ├── tests/
-│   └── test_pyhola.py   # Test suite
+│   └── test_hola_graph.py   # Test suite
 ├── scripts/
 │   ├── setup.sh         # Dependency setup
 │   └── gen.py           # Code generation (litgen)
@@ -78,13 +78,13 @@ pyhola/
 
 ## Making Changes
 
-### C++ Bindings (`src/pyhola.cpp`)
+### C++ Bindings (`src/hola_graph.cpp`)
 
 When modifying C++ bindings:
 
 1. Follow existing naming conventions (snake_case for Python methods)
 2. Add docstrings to all new methods
-3. Update type stubs in `src/pyhola.pyi`
+3. Update type stubs in `src/hola_graph.pyi`
 4. Add tests for new functionality
 
 Example:
@@ -95,7 +95,7 @@ Example:
      py::arg("param1"), py::arg("param2"))
 ```
 
-### Python Utilities (`src/pyhola_utils.py`)
+### Python Utilities (`src/hola_graph_utils.py`)
 
 When adding Python utilities:
 
@@ -151,7 +151,7 @@ When adding Python utilities:
 ### C++
 
 - Use C++14 features
-- Follow existing code style in `pyhola.cpp`
+- Follow existing code style in `hola_graph.cpp`
 - Use `py::arg()` for all function parameters
 
 ## Reporting Issues

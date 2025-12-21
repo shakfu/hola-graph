@@ -159,8 +159,8 @@ If you want to test Windows builds:
 2. Open "Developer Command Prompt for VS 2022"
 3. Clone and build:
    ```cmd
-   git clone https://github.com/shakfu/pyhola.git
-   cd pyhola
+   git clone https://github.com/shakfu/hola-graph.git
+   cd hola-graph
    pip install build
    python -m build
    ```

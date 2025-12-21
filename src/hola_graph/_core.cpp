@@ -35,7 +35,7 @@ using overload_cast_ = py::detail::overload_cast_impl<Args...>;
 
 PYBIND11_MODULE(_core, m)
 {
-    m.doc() = "pyhola._core: C++ bindings for HOLA (Human-like Orthogonal Layout Algorithm) from adaptagrams.";
+    m.doc() = "hola_graph._core: C++ bindings for HOLA (Human-like Orthogonal Layout Algorithm) from adaptagrams.";
 
 // #ifdef VERSION_INFO
 //     m.attr("__version__") = MACRO_STRINGIFY(VERSION_INFO);
@@ -127,7 +127,7 @@ PYBIND11_MODULE(_core, m)
         .def("clear_all_constraints", &Graph::clearAllConstraints, "Clear all constraints in this Graph's SepMatrix")
         .def("set_corresponding_constraints", &Graph::setCorrespondingConstraints, "Set corresponding constraints in another Graph.", py::arg("H"))
         .def("__repr__", [](const Graph &g) {
-            return "<pyhola.Graph with " + std::to_string(g.getNumNodes()) + " nodes and " + std::to_string(g.getNumEdges()) + " edges>";
+            return "<hola_graph.Graph with " + std::to_string(g.getNumNodes()) + " nodes and " + std::to_string(g.getNumEdges()) + " edges>";
         })
         .def("__str__", [](const Graph &g) {
             return "Graph(" + std::to_string(g.getNumNodes()) + " nodes, " + std::to_string(g.getNumEdges()) + " edges)";
@@ -205,7 +205,7 @@ PYBIND11_MODULE(_core, m)
         .def("lies_opposite_segment", (bool (Node::*)(const struct LineSegment &, bool)) &Node::liesOppositeSegment, "Check whether this Node lies opposite a LineSegment.", py::arg("seg"), py::arg("openInterval"))
         .def("__repr__", [](const Node &n) {
             auto dims = n.getDimensions();
-            return "<pyhola.Node id=" + std::to_string(n.id()) + " w=" + std::to_string(dims.first) + " h=" + std::to_string(dims.second) + ">";
+            return "<hola_graph.Node id=" + std::to_string(n.id()) + " w=" + std::to_string(dims.first) + " h=" + std::to_string(dims.second) + ">";
         })
         .def("__str__", [](const Node &n) {
             auto centre = n.getCentre();
@@ -234,7 +234,7 @@ PYBIND11_MODULE(_core, m)
 		.def("clear_route_and_bends", &Edge::clearRouteAndBends, "Clear the connector route and drop all bend nodes.")
 		.def("build_route_from_bends", &Edge::buildRouteFromBends, "Build a connector route based on the bend nodes.")
         .def("__repr__", [](const Edge &e) {
-            return "<pyhola.Edge id=" + std::to_string(e.id()) + ">";
+            return "<hola_graph.Edge id=" + std::to_string(e.id()) + ">";
         })
         .def("__str__", [](const Edge &e) {
             return "Edge " + std::to_string(e.id());
