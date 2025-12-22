@@ -2,25 +2,19 @@
 
 ## High Priority
 
-- [x] Add CI/CD pipeline (GitHub Actions for build/test on multiple platforms)
-
-## Medium Priority
-
-- [x] Add `__iter__` for Graph (yield nodes/edges for Pythonic iteration)
-- [ ] Fix mixed build outputs (`.so` files in `src/` should go to `build/`)
-- [x] Create Python wrapper layer (`src/hola_graph/api.py` with enhanced API)
-- [ ] Layout algorithm options presets (compact, readable, etc.)
-
-## Low Priority
-
-- [ ] Fix typos in hola_graph.cpp (line 111: "ndoes" -> "nodes")
-- [ ] Fix empty docstrings in hola_graph.cpp (lines 85-87, 100-101)
-- [ ] Fix avoid submodule description (line 808: "example" -> proper description)
-- [ ] Replace deprecated `<string.h>` with `<cstring>` in hola_graph.cpp
-- [ ] Incremental layout support (LayoutSession class)
+- [ ] Incremental layout support (LayoutSession class for interactive editing)
 
 ## Completed
 
+- [x] Add CI/CD pipeline (GitHub Actions for build/test on multiple platforms)
+- [x] Add `__iter__` for Graph (yield nodes/edges for Pythonic iteration)
+- [x] Create Python wrapper layer (`src/hola_graph/api.py` with enhanced API)
+- [x] Layout algorithm options presets (compact, readable, etc.)
+- [x] Fix mixed build outputs (`.so` files in `src/` should go to `build/`)
+- [x] Fix typos in _core.cpp
+- [x] Fix empty docstrings in _core.cpp (HolaOpts, OrderedAlignment, ACAFlag, ACASepFlag)
+- [x] Fix avoid submodule description
+- [x] Replace deprecated `<string.h>` with `<cstring>` in _core.cpp
 - [x] Type stubs (.pyi file)
 - [x] `__repr__` methods for Graph, Node, Edge
 - [x] `__len__` and `__contains__` for Graph

@@ -296,7 +296,7 @@ PYBIND11_MODULE(_core, m)
         .def("__call__", (bool (NodeIdCmp::*)(const struct std::pair<unsigned int, class std::shared_ptr<class Node> > &, unsigned int) const) &NodeIdCmp::operator(), "C++: NodeIdCmp::operator()(const struct std::pair<unsigned int, class std::shared_ptr<class Node> > &, unsigned int) const --> bool", py::arg("p"), py::arg("i"))
         ;
 
-    py::class_<HolaOpts, std::shared_ptr<HolaOpts>>(m, "HolaOpts", "")
+    py::class_<HolaOpts, std::shared_ptr<HolaOpts>>(m, "HolaOpts", "Configuration options for the HOLA layout algorithm.")
         .def( py::init( [](){ return new HolaOpts(); } ) )
         .def_readwrite("defaultTreeGrowthDir", &HolaOpts::defaultTreeGrowthDir)
         .def_readwrite("treeLayoutScalar_nodeSep", &HolaOpts::treeLayoutScalar_nodeSep)
@@ -388,7 +388,7 @@ PYBIND11_MODULE(_core, m)
         ;
 
 
-    py::class_<OrderedAlignment, std::shared_ptr<OrderedAlignment>>(m,  "OrderedAlignment", "")
+    py::class_<OrderedAlignment, std::shared_ptr<OrderedAlignment>>(m,  "OrderedAlignment", "Represents an ordered alignment constraint between nodes.")
         .def( py::init( [](){ return new OrderedAlignment(); } ) )
         .def_readwrite("af", &OrderedAlignment::af)
         .def_readwrite("sf", &OrderedAlignment::sf)
@@ -403,14 +403,14 @@ PYBIND11_MODULE(_core, m)
 
     m.def("sortOrdAlignsByPenalty", (bool (*)(const struct OrderedAlignment *, const struct OrderedAlignment *)) &sortOrdAlignsByPenalty, "C++: sortOrdAlignsByPenalty(const struct OrderedAlignment *, const struct OrderedAlignment *) --> bool", py::arg("lhs"), py::arg("rhs"));
 
-    py::enum_<ACAFlag>(m, "ACAFlag", py::arithmetic(), "")
+    py::enum_<ACAFlag>(m, "ACAFlag", py::arithmetic(), "Flags for Adaptive Constrained Alignment layout direction.")
         .value("ACAHORIZ", ACAHORIZ)
         .value("ACAVERT", ACAVERT)
         .value("ACADELIB", ACADELIB)
         .value("ACACONN", ACACONN)
         ;
 
-    py::enum_<ACASepFlag>(m, "ACASepFlag", py::arithmetic(), "")
+    py::enum_<ACASepFlag>(m, "ACASepFlag", py::arithmetic(), "Separation direction flags for Adaptive Constrained Alignment.")
         .value("ACANOSEP", ACANOSEP)
         .value("ACANORTH", ACANORTH)
         .value("ACAEAST", ACAEAST)

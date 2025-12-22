@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.5]
+
+### Added
+
+- Makefile targets for PyPI publishing: `check-dist`, `publish`, `publish-test`
+
+### Changed
+
+- Consolidated CI workflows: removed `wheels.yml`, using `build-wheels.yml` for all wheel builds
+- Simplified macOS wheel builds to arm64 only (x86_64 dropped due to cross-compilation issues)
+
+### Fixed
+
+- Added missing docstrings for `HolaOpts`, `OrderedAlignment`, `ACAFlag`, `ACASepFlag` in C++ bindings
+
 ## [0.1.4]
 
 ### Added
