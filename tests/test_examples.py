@@ -14,6 +14,53 @@ def ensure_outputs_dir():
     os.makedirs(OUTPUTS_DIR, exist_ok=True)
 
 
+def _create_tree_graph():
+    """Create a tree-like graph for testing."""
+    from hola_graph._core import Graph, Node
+
+    g = Graph()
+    root = Node.allocate(0, 0, 40, 25)
+    g.add_node(root)
+
+    children = []
+    for i in range(3):
+        child = Node.allocate(i * 60, 80, 35, 20)
+        g.add_node(child)
+        g.add_edge(root, child)
+        children.append(child)
+
+    for i, parent in enumerate(children):
+        for j in range(2):
+            gc = Node.allocate(i * 60 + j * 30, 160, 30, 18)
+            g.add_node(gc)
+            g.add_edge(parent, gc)
+
+    return g
+
+
+def _create_simple_hola_graph(apply_layout: bool = True):
+    """Create a simple 4-node graph for testing.
+
+    Args:
+        apply_layout: If True, apply HOLA layout to the graph.
+    """
+    from hola_graph import utils as pu
+
+    builder = (
+        pu.GraphBuilder()
+        .add_node(30, 20, name="A")
+        .add_node(30, 20, name="B")
+        .add_node(30, 20, name="C")
+        .add_node(30, 20, name="D")
+        .add_edge("A", "B")
+        .add_edge("B", "C")
+        .add_edge("C", "D")
+    )
+    if apply_layout:
+        builder = builder.layout()
+    return builder.build()
+
+
 class TestMatplotlibExamples:
     """Generate matplotlib visualization examples."""
 
@@ -46,11 +93,45 @@ class TestMatplotlibExamples:
         output_path = os.path.join(OUTPUTS_DIR, "basic_graph.png")
         pu.save_plot(g, output_path, title="Basic Graph (5-node cycle)", dpi=150)
 
-        assert os.path.exists(output_path)
-        assert os.path.getsize(output_path) > 0
+        assert os.path.exists(output_path), "basic graph plot should be created"
+        assert os.path.getsize(output_path) > 0, "plot file should have content"
 
-    def test_before_after_layout(self):
-        """Generate before/after layout comparison."""
+    def test_tree_before_layout(self):
+        """Test saving tree visualization before HOLA layout."""
+        pytest.importorskip("matplotlib")
+        import matplotlib
+
+        matplotlib.use("Agg")
+
+        from hola_graph import utils as pu
+
+        ensure_outputs_dir()
+        g = _create_tree_graph()
+
+        before_path = os.path.join(OUTPUTS_DIR, "tree_before_layout.png")
+        pu.save_plot(g, before_path, title="Tree Graph - Before HOLA", dpi=150)
+        assert os.path.exists(before_path), "before layout image should be created"
+
+    def test_tree_after_layout(self):
+        """Test saving tree visualization after HOLA layout."""
+        pytest.importorskip("matplotlib")
+        import matplotlib
+
+        matplotlib.use("Agg")
+
+        from hola_graph import utils as pu
+        from hola_graph._core import do_hola
+
+        ensure_outputs_dir()
+        g = _create_tree_graph()
+        do_hola(g)
+
+        after_path = os.path.join(OUTPUTS_DIR, "tree_after_layout.png")
+        pu.save_plot(g, after_path, title="Tree Graph - After HOLA", dpi=150)
+        assert os.path.exists(after_path), "after layout image should be created"
+
+    def test_tree_layout_comparison(self):
+        """Test generating before/after comparison plot."""
         pytest.importorskip("matplotlib")
         import matplotlib
 
@@ -58,68 +139,20 @@ class TestMatplotlibExamples:
         import matplotlib.pyplot as plt
 
         from hola_graph import utils as pu
-        from hola_graph._core import Graph, Node, do_hola
+        from hola_graph._core import do_hola
 
         ensure_outputs_dir()
-
-        # Create a tree-like graph
-        g = Graph()
-        root = Node.allocate(0, 0, 40, 25)
-        g.add_node(root)
-
-        children = []
-        for i in range(3):
-            child = Node.allocate(i * 60, 80, 35, 20)
-            g.add_node(child)
-            g.add_edge(root, child)
-            children.append(child)
-
-        grandchildren = []
-        for i, parent in enumerate(children):
-            for j in range(2):
-                gc = Node.allocate(i * 60 + j * 30, 160, 30, 18)
-                g.add_node(gc)
-                g.add_edge(parent, gc)
-                grandchildren.append(gc)
-
-        # Save before layout
-        before_path = os.path.join(OUTPUTS_DIR, "tree_before_layout.png")
-        pu.save_plot(g, before_path, title="Tree Graph - Before HOLA", dpi=150)
-
-        # Apply HOLA layout
-        do_hola(g)
-
-        # Save after layout
-        after_path = os.path.join(OUTPUTS_DIR, "tree_after_layout.png")
-        pu.save_plot(g, after_path, title="Tree Graph - After HOLA", dpi=150)
-
-        # Also save a side-by-side comparison
-        # Note: We need to recreate the before state for comparison
-        g_before = Graph()
-        root_b = Node.allocate(0, 0, 40, 25)
-        g_before.add_node(root_b)
-        children_b = []
-        for i in range(3):
-            child = Node.allocate(i * 60, 80, 35, 20)
-            g_before.add_node(child)
-            g_before.add_edge(root_b, child)
-            children_b.append(child)
-        for i, parent in enumerate(children_b):
-            for j in range(2):
-                gc = Node.allocate(i * 60 + j * 30, 160, 30, 18)
-                g_before.add_node(gc)
-                g_before.add_edge(parent, gc)
+        g_before = _create_tree_graph()
+        g_after = _create_tree_graph()
+        do_hola(g_after)
 
         fig, (_ax1, _ax2) = pu.plot_comparison(
-            g_before, g, titles=("Before HOLA", "After HOLA"), figsize=(14, 6)
+            g_before, g_after, titles=("Before HOLA", "After HOLA"), figsize=(14, 6)
         )
         comparison_path = os.path.join(OUTPUTS_DIR, "tree_comparison.png")
         fig.savefig(comparison_path, dpi=150, bbox_inches="tight")
         plt.close(fig)
-
-        assert os.path.exists(before_path)
-        assert os.path.exists(after_path)
-        assert os.path.exists(comparison_path)
+        assert os.path.exists(comparison_path), "comparison image should be created"
 
     def test_graph_builder_plot(self):
         """Generate visualization using GraphBuilder."""
@@ -199,63 +232,27 @@ class TestNetworkXExamples:
 
         assert os.path.exists(output_path)
 
-    def test_networkx_layout_positions(self):
-        """Use HOLA positions in NetworkX visualization."""
+    def test_networkx_hola_layout_positions(self):
+        """Test HOLA layout positions for NetworkX graphs."""
         pytest.importorskip("matplotlib")
         pytest.importorskip("networkx")
         import matplotlib
 
         matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
         import networkx as nx
 
         from hola_graph import utils as pu
 
-        ensure_outputs_dir()
-
-        # Create a NetworkX graph
-        nx_graph = nx.karate_club_graph()
-
-        # Get HOLA layout positions
+        # Use smaller graph for faster test
+        nx_graph = nx.cycle_graph(8)
         pos = pu.layout_networkx(nx_graph, node_width=20, node_height=20)
 
-        # Create figure with two subplots
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 6))
+        assert len(pos) == 8, "should have position for each node"
+        for node_id, coords in pos.items():
+            assert len(coords) == 2, f"position for node {node_id} should be (x, y)"
 
-        # Draw with spring layout (default)
-        ax1.set_title("Karate Club - Spring Layout")
-        spring_pos = nx.spring_layout(nx_graph, seed=42)
-        nx.draw(
-            nx_graph,
-            pos=spring_pos,
-            ax=ax1,
-            node_color="lightblue",
-            node_size=300,
-            with_labels=True,
-            font_size=8,
-        )
-
-        # Draw with HOLA layout
-        ax2.set_title("Karate Club - HOLA Layout")
-        nx.draw(
-            nx_graph,
-            pos=pos,
-            ax=ax2,
-            node_color="lightgreen",
-            node_size=300,
-            with_labels=True,
-            font_size=8,
-        )
-
-        output_path = os.path.join(OUTPUTS_DIR, "networkx_karate_comparison.png")
-        fig.tight_layout()
-        fig.savefig(output_path, dpi=150, bbox_inches="tight")
-        plt.close(fig)
-
-        assert os.path.exists(output_path)
-
-    def test_hola_graph_to_networkx(self):
-        """Convert hola_graph graph to NetworkX and visualize both."""
+    def test_networkx_layout_comparison_plot(self):
+        """Generate comparison of spring vs HOLA layout."""
         pytest.importorskip("matplotlib")
         pytest.importorskip("networkx")
         import matplotlib
@@ -268,61 +265,40 @@ class TestNetworkXExamples:
 
         ensure_outputs_dir()
 
-        # Create a hola_graph graph using GraphBuilder
-        g = (
-            pu.GraphBuilder()
-            .add_node(30, 20, name="A")
-            .add_node(30, 20, name="B")
-            .add_node(30, 20, name="C")
-            .add_node(30, 20, name="D")
-            .add_node(30, 20, name="E")
-            .add_node(30, 20, name="F")
-            .add_edge("A", "B")
-            .add_edge("A", "C")
-            .add_edge("B", "D")
-            .add_edge("C", "D")
-            .add_edge("C", "E")
-            .add_edge("D", "F")
-            .add_edge("E", "F")
-            .layout()
-            .build()
-        )
+        # Use smaller graph for faster test
+        nx_graph = nx.cycle_graph(10)
+        hola_pos = pu.layout_networkx(nx_graph, node_width=20, node_height=20)
+        spring_pos = nx.spring_layout(nx_graph, seed=42)
 
-        # Convert to NetworkX
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 5))
+        ax1.set_title("Spring Layout")
+        nx.draw(nx_graph, pos=spring_pos, ax=ax1, node_color="lightblue")
+        ax2.set_title("HOLA Layout")
+        nx.draw(nx_graph, pos=hola_pos, ax=ax2, node_color="lightgreen")
+
+        output_path = os.path.join(OUTPUTS_DIR, "networkx_layout_comparison.png")
+        fig.savefig(output_path, dpi=100, bbox_inches="tight")
+        plt.close(fig)
+        assert os.path.exists(output_path), "comparison plot should be created"
+
+    def test_hola_graph_to_networkx_conversion(self):
+        """Test converting hola_graph to NetworkX preserves structure."""
+        pytest.importorskip("networkx")
+        import networkx as nx
+
+        from hola_graph import utils as pu
+
+        # Use graph without layout to preserve original edge count
+        g = _create_simple_hola_graph(apply_layout=False)
         nx_graph = pu.to_networkx(g, include_positions=True)
 
-        # Get positions from the converted graph
+        assert nx_graph.number_of_nodes() == 4, "should have 4 nodes"
+        assert nx_graph.number_of_edges() == 3, "should have 3 edges"
         pos = nx.get_node_attributes(nx_graph, "pos")
+        assert len(pos) == 4, "all nodes should have positions"
 
-        # Create figure
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 6))
-
-        # Draw hola_graph visualization
-        ax1.set_title("hola_graph Visualization")
-        pu.plot_graph(g, ax=ax1, node_color="lightcoral")
-
-        # Draw NetworkX visualization using same positions
-        ax2.set_title("NetworkX Visualization (same positions)")
-        nx.draw(
-            nx_graph,
-            pos=pos,
-            ax=ax2,
-            node_color="lightcoral",
-            node_size=500,
-            with_labels=True,
-            font_size=10,
-            font_weight="bold",
-        )
-
-        output_path = os.path.join(OUTPUTS_DIR, "hola_graph_to_networkx.png")
-        fig.tight_layout()
-        fig.savefig(output_path, dpi=150, bbox_inches="tight")
-        plt.close(fig)
-
-        assert os.path.exists(output_path)
-
-    def test_networkx_graph_types(self):
-        """Generate examples with different NetworkX graph types."""
+    def test_hola_graph_networkx_comparison_plot(self):
+        """Generate side-by-side hola_graph and NetworkX visualizations."""
         pytest.importorskip("matplotlib")
         pytest.importorskip("networkx")
         import matplotlib
@@ -334,38 +310,69 @@ class TestNetworkXExamples:
         from hola_graph import utils as pu
 
         ensure_outputs_dir()
+        g = _create_simple_hola_graph()
+        nx_graph = pu.to_networkx(g, include_positions=True)
+        pos = nx.get_node_attributes(nx_graph, "pos")
 
-        # Create different graph types
-        graphs = {
-            "Complete (K5)": nx.complete_graph(5),
-            "Cycle (C8)": nx.cycle_graph(8),
-            "Star (S6)": nx.star_graph(6),
-            "Binary Tree": nx.balanced_tree(2, 3),
-        }
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 5))
+        pu.plot_graph(g, ax=ax1, node_color="lightcoral")
+        ax1.set_title("hola_graph")
+        nx.draw(nx_graph, pos=pos, ax=ax2, node_color="lightcoral", with_labels=True)
+        ax2.set_title("NetworkX")
 
-        fig, axes = plt.subplots(2, 2, figsize=(12, 12))
-        axes = axes.flatten()
+        output_path = os.path.join(OUTPUTS_DIR, "hola_graph_to_networkx.png")
+        fig.savefig(output_path, dpi=100, bbox_inches="tight")
+        plt.close(fig)
+        assert os.path.exists(output_path), "comparison plot should be created"
 
-        for ax, (name, nx_graph) in zip(axes, graphs.items()):
-            # Get HOLA layout
+    @pytest.mark.parametrize(
+        "graph_type,graph_func",
+        [
+            ("complete_k5", lambda nx: nx.complete_graph(5)),
+            ("cycle_c8", lambda nx: nx.cycle_graph(8)),
+            ("star_s6", lambda nx: nx.star_graph(6)),
+            ("binary_tree", lambda nx: nx.balanced_tree(2, 3)),
+        ],
+    )
+    def test_networkx_graph_type_layout(self, graph_type, graph_func):
+        """Test HOLA layout for different NetworkX graph types."""
+        pytest.importorskip("networkx")
+        import networkx as nx
+
+        from hola_graph import utils as pu
+
+        nx_graph = graph_func(nx)
+        pos = pu.layout_networkx(nx_graph, node_width=25, node_height=25)
+
+        assert len(pos) == nx_graph.number_of_nodes(), f"{graph_type}: positions for all nodes"
+        for node_id, coords in pos.items():
+            assert len(coords) == 2, f"{graph_type}: node {node_id} should have (x, y)"
+
+    def test_networkx_graph_types_combined_plot(self):
+        """Generate combined visualization of different graph types."""
+        pytest.importorskip("matplotlib")
+        pytest.importorskip("networkx")
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import networkx as nx
+
+        from hola_graph import utils as pu
+
+        ensure_outputs_dir()
+        graphs = [
+            ("Complete", nx.complete_graph(5)),
+            ("Cycle", nx.cycle_graph(8)),
+        ]
+
+        fig, axes = plt.subplots(1, 2, figsize=(10, 5))
+        for ax, (name, nx_graph) in zip(axes, graphs):
             pos = pu.layout_networkx(nx_graph, node_width=25, node_height=25)
-
-            ax.set_title(f"{name} - HOLA Layout")
-            nx.draw(
-                nx_graph,
-                pos=pos,
-                ax=ax,
-                node_color="lightskyblue",
-                node_size=400,
-                with_labels=True,
-                font_size=9,
-                font_weight="bold",
-                edge_color="gray",
-            )
+            ax.set_title(f"{name} - HOLA")
+            nx.draw(nx_graph, pos=pos, ax=ax, node_color="lightskyblue")
 
         output_path = os.path.join(OUTPUTS_DIR, "networkx_graph_types.png")
-        fig.tight_layout()
-        fig.savefig(output_path, dpi=150, bbox_inches="tight")
+        fig.savefig(output_path, dpi=100, bbox_inches="tight")
         plt.close(fig)
-
-        assert os.path.exists(output_path)
+        assert os.path.exists(output_path), "graph types plot should be created"
