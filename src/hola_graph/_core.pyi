@@ -18,6 +18,12 @@ def do_hola(graph: Graph, opts: HolaOpts | None = None) -> None:
 
 version_info: tuple[int, int, int]
 
+class RouterFlag:
+    """Connector routing modes used by Graph.route()."""
+
+    PolyLineRouting: RouterFlag
+    OrthogonalRouting: RouterFlag
+
 class Graph:
     """The Graph class represents graphs consisting of nodes and edges."""
 
@@ -58,6 +64,7 @@ class Graph:
     @overload
     def add_edge(self, src: Node, dst: Node) -> Edge: ...
     def has_edge(self, id: int) -> bool: ...
+    def get_edge_lookup(self) -> dict[int, Edge]: ...
     def sever_edge(self, edge: Edge) -> None: ...
     def get_num_edges(self) -> int: ...
 
@@ -99,7 +106,7 @@ class Graph:
     def pad_all_nodes(self, dw: float, dh: float) -> None: ...
 
     # Routing
-    def route(self, routingType: int) -> None: ...
+    def route(self, routingType: RouterFlag) -> None: ...
     def clear_all_routes(self) -> None: ...
     def build_routes(self) -> None: ...
 
@@ -220,6 +227,18 @@ class Edge:
 
     def get_bounding_box(self) -> BoundingBox:
         """Get the bounding box for the edge."""
+        ...
+
+    def get_source_end(self) -> Node:
+        """Get the Node at the source end of this Edge."""
+        ...
+
+    def get_target_end(self) -> Node:
+        """Get the Node at the target end of this Edge."""
+        ...
+
+    def get_end_ids(self) -> tuple[int, int]:
+        """Get a pair (srcID, tgtID) for this Edge."""
         ...
 
     def add_route_point(self, x: float, y: float) -> None:

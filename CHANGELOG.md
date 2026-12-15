@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `HolaGraph.route()` for re-routing edges without moving nodes.
+- `HolaGraph.disconnect()` for directed edge removal, with `directed=False`
+  for undirected removal.
+- Low-level bindings for `RouterFlag`, `Graph.get_edge_lookup()` and edge
+  endpoint queries (`get_source_end`, `get_target_end`, `get_end_ids`).
+
+### Fixed
+
+- Use `size_t` in the libavoid polygon, point, box and tree bindings to match
+  the current adaptagrams headers.
+
 ## [0.1.5]
 
 ### Added

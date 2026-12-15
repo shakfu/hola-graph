@@ -201,10 +201,13 @@ g = HolaGraph.from_tglf(path)       # Load from TGLF file
 node = g.add_node(w, h)             # Add node, returns HolaNode
 node = g.add_node(w, h, label="A")  # Add node with label
 g.connect(node1, node2)             # Connect two nodes
+g.disconnect(node1, node2)          # Remove matching directed edge
+g.disconnect(node1, node2, directed=False)  # Remove edge in either direction
 
 # Layout and export
 g.layout()                          # Apply HOLA layout
 g.layout(opts)                      # Apply with HolaOpts
+g.route()                           # Re-route edges without moving nodes
 g.to_svg(path)                      # Export to SVG file
 svg_str = g.to_svg()                # Get SVG as string
 tglf_str = g.to_tglf()              # Get TGLF as string
