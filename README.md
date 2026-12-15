@@ -37,9 +37,9 @@ Requirements:
 - C++14 compatible compiler
 - CMake 3.18+
 
-On Windows, MSVC x64 and MinGW UCRT64 source builds are known to build locally;
-see [docs/windows_support.md](docs/windows_support.md). Windows CI is not yet
-passing, and there are no Windows wheels.
+On Windows, MSVC x64 source builds are tested in CI. MinGW UCRT64 is known to
+build locally. See [docs/windows_support.md](docs/windows_support.md). There
+are no Windows wheels yet.
 
 ```bash
 # Clone the repository

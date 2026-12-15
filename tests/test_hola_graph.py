@@ -1266,39 +1266,59 @@ class TestRouteAndDisconnect:
 # Repeated Layout Regression Tests
 # =============================================================================
 
-# A second layout() on a graph with an antiparallel pair (A->B, B->A) kills
-# the interpreter: abort at libdialect routing.cpp:306, or segfault if an
-# edge was removed in between. Run in a subprocess so pytest survives.
-_RELAYOUT_SCRIPT = """
-import sys
+# Crashing layouts kill the interpreter (abort or segfault in libdialect), so
+# each case runs in a subprocess and pytest survives.
+_CRASH_PREAMBLE = """
 from hola_graph import HolaGraph
 g = HolaGraph()
-for label in "ABC":
+for label in "ABCD":
     g.add_node(30, 20, label=label)
-g.connect("A", "B")
-g.connect("B", "A")
-g.connect("B", "C")
-g.layout()
-if sys.argv[1] == "disconnect":
-    g.disconnect("B", "C")
-g.layout()
 """
+
+
+def _run_layout_script(body: str) -> None:
+    import subprocess
+
+    result = subprocess.run(
+        [sys.executable, "-c", _CRASH_PREAMBLE + body],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 class TestRepeatedLayout:
     """Regression tests for calling layout() more than once."""
 
     @pytest.mark.xfail(
-        strict=True, reason="second layout() crashes on antiparallel edges"
+        strict=True,
+        reason="second layout() aborts on a tree (routing.cpp:306)",
     )
-    @pytest.mark.parametrize("mode", ["plain", "disconnect"])
-    def test_relayout_with_antiparallel_edges(self, mode):
-        import subprocess
-
-        result = subprocess.run(
-            [sys.executable, "-c", _RELAYOUT_SCRIPT, mode],
-            capture_output=True,
-            text=True,
-            timeout=60,
+    def test_relayout_tree_with_antiparallel_edges(self):
+        _run_layout_script(
+            'g.connect("A", "B")\n'
+            'g.connect("B", "A")\n'
+            'g.connect("B", "C")\n'
+            'g.connect("C", "D")\n'
+            "g.layout()\n"
+            "g.layout()\n"
         )
-        assert result.returncode == 0, result.stderr
+
+
+class TestDisconnectedLayout:
+    """Regression tests for layout() on graphs with more than one component."""
+
+    @pytest.mark.xfail(strict=True, reason="layout() crashes on a disconnected graph")
+    @pytest.mark.parametrize(
+        "edges",
+        [
+            [("A", "B"), ("B", "C")],  # D isolated
+            [("A", "B"), ("C", "D")],  # two components
+            [("A", "B"), ("B", "A"), ("B", "C")],  # D isolated, antiparallel
+        ],
+        ids=["isolated_node", "two_components", "isolated_antiparallel"],
+    )
+    def test_first_layout_disconnected(self, edges):
+        body = "".join(f"g.connect({s!r}, {t!r})\n" for s, t in edges)
+        _run_layout_script(body + "g.layout()\n")
