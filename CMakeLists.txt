@@ -2,18 +2,68 @@ cmake_minimum_required(VERSION 3.18...3.30)
 
 project(hola-graph VERSION "${SKBUILD_PROJECT_VERSION}" LANGUAGES CXX)
 
-# Build adaptagrams if not present
+# Build adaptagrams if not present. Plain CMake and git, not scripts/setup.sh,
+# so the build needs no bash or make on Windows.
 set(ADAPTAGRAMS_DIR "${CMAKE_SOURCE_DIR}/thirdparty/adaptagrams")
-if(NOT EXISTS "${ADAPTAGRAMS_DIR}")
-    message(STATUS "Adaptagrams not found, running setup script...")
-    execute_process(
-        COMMAND bash "${CMAKE_SOURCE_DIR}/scripts/setup.sh"
-        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-        RESULT_VARIABLE SETUP_RESULT
-    )
-    if(NOT SETUP_RESULT EQUAL 0)
-        message(FATAL_ERROR "Failed to setup adaptagrams dependency")
+set(ADAPTAGRAMS_SRC "${CMAKE_SOURCE_DIR}/build/adaptagrams")
+
+function(adaptagrams_run)
+    execute_process(COMMAND ${ARGN} RESULT_VARIABLE result)
+    if(NOT result EQUAL 0)
+        message(FATAL_ERROR "adaptagrams setup failed: ${ARGN}")
     endif()
+endfunction()
+
+if(NOT EXISTS "${ADAPTAGRAMS_DIR}")
+    find_package(Git REQUIRED)
+
+    if(NOT EXISTS "${ADAPTAGRAMS_SRC}")
+        message(STATUS "Cloning adaptagrams")
+        # autocrlf=false keeps LF sources, so the LF patches apply on Windows.
+        adaptagrams_run("${GIT_EXECUTABLE}" -c core.autocrlf=false
+            clone --depth 1 https://github.com/shakfu/adaptagrams.git
+            "${ADAPTAGRAMS_SRC}")
+    endif()
+
+    # Reset tracked files first: a clone patched by an older patch set
+    # would otherwise fail to take the current one.
+    adaptagrams_run("${GIT_EXECUTABLE}" -C "${ADAPTAGRAMS_SRC}" checkout -- .)
+    file(GLOB ADAPTAGRAMS_PATCHES "${CMAKE_SOURCE_DIR}/scripts/patches/*.patch")
+    list(SORT ADAPTAGRAMS_PATCHES)
+    foreach(patch IN LISTS ADAPTAGRAMS_PATCHES)
+        message(STATUS "Applying ${patch}")
+        adaptagrams_run("${GIT_EXECUTABLE}" -C "${ADAPTAGRAMS_SRC}" apply "${patch}")
+    endforeach()
+
+    # Build adaptagrams with this build's generator and toolchain, so MSVC,
+    # MinGW and macOS arch settings match the extension module.
+    set(ADAPTAGRAMS_ARGS -G "${CMAKE_GENERATOR}")
+    if(CMAKE_GENERATOR_PLATFORM)
+        list(APPEND ADAPTAGRAMS_ARGS -A "${CMAKE_GENERATOR_PLATFORM}")
+    endif()
+    if(CMAKE_GENERATOR_TOOLSET)
+        list(APPEND ADAPTAGRAMS_ARGS -T "${CMAKE_GENERATOR_TOOLSET}")
+    endif()
+    set(forwarded CMAKE_MAKE_PROGRAM CMAKE_OSX_ARCHITECTURES
+                  CMAKE_OSX_DEPLOYMENT_TARGET)
+    if(NOT CMAKE_GENERATOR MATCHES "Visual Studio")
+        list(APPEND forwarded CMAKE_CXX_COMPILER)
+    endif()
+    foreach(var IN LISTS forwarded)
+        if(${var})
+            # Escape ';' so a list value such as "arm64;x86_64" stays one argument.
+            string(REPLACE ";" "\;" value "${${var}}")
+            list(APPEND ADAPTAGRAMS_ARGS "-D${var}=${value}")
+        endif()
+    endforeach()
+
+    message(STATUS "Building adaptagrams")
+    adaptagrams_run("${CMAKE_COMMAND}" -S "${ADAPTAGRAMS_SRC}"
+        -B "${ADAPTAGRAMS_SRC}/build" ${ADAPTAGRAMS_ARGS})
+    adaptagrams_run("${CMAKE_COMMAND}" --build "${ADAPTAGRAMS_SRC}/build"
+        --config Release --parallel)
+    adaptagrams_run("${CMAKE_COMMAND}" --install "${ADAPTAGRAMS_SRC}/build"
+        --config Release --prefix "${ADAPTAGRAMS_DIR}")
 endif()
 
 # Set default build type

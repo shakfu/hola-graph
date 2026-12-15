@@ -1,0 +1,2 @@
+# Patches must stay LF to apply to the LF adaptagrams clone on Windows.
+*.patch text eol=lf

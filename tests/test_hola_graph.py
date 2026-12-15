@@ -3,6 +3,7 @@
 import os
 import sys
 from os.path import exists, join
+from pathlib import Path
 
 import pytest
 
@@ -950,7 +951,7 @@ class TestInputValidation:
 
         # Should not raise even though file doesn't exist
         path = pu.validate_path("/nonexistent/path.txt", must_exist=False)
-        assert str(path) == "/nonexistent/path.txt"
+        assert Path(path) == Path("/nonexistent/path.txt")
 
     def test_create_node_valid(self):
         """Test create_node with valid dimensions."""

@@ -1,173 +1,148 @@
 # Windows Support Status
 
-**Current Status:** Not supported
+**Current Status:** MSVC x64 and MinGW UCRT64 source builds are supported.
 
-Windows builds are disabled due to C++ compatibility issues in the adaptagrams dependency.
+Windows wheel CI is still disabled; the local source build paths below are
+the tested workflows.
 
-## Build Errors
+## Requirements
 
-When building with MSVC 2022 (Visual Studio 17.x), the adaptagrams library fails to compile with the following errors:
+### MSVC x64
 
-### 1. Deprecated C++ Features Removed in C++17
+- Visual Studio Build Tools 2022 or 2026 with the C++ workload (MSVC).
+- Python 3.9+ built with MSVC (for example, a conda environment).
+- Git.
+- CMake and Ninja, included with the Visual Studio Build Tools.
 
-```
-error C3861: 'mem_fun': identifier not found
-error C3861: 'bind2nd': identifier not found
-error C2504: 'unary_function': base class undefined
-```
+Open **x64 Native Tools Command Prompt for VS 2026** (or run `vcvars64.bat`)
+and activate the Python environment before building.
 
-**Affected files:**
-- `cola/libproject/project.cpp` (lines 117, 149, 181, 197, 237, 457)
-- `cola/libdialect/constraints.cpp`
-- `cola/libdialect/trees.cpp`
+### MinGW UCRT64
 
-**Cause:** MSVC 2022 defaults to C++17 or later, which removed these deprecated features:
-- `std::mem_fun` (removed in C++17, use `std::mem_fn` or lambdas)
-- `std::bind2nd` (removed in C++17, use `std::bind` or lambdas)
-- `std::unary_function` (removed in C++17, define result_type/argument_type manually)
+- MSYS2 with the UCRT64 toolchain:
+  - `mingw-w64-ucrt-x86_64-gcc`
+  - `mingw-w64-ucrt-x86_64-cmake`
+  - `mingw-w64-ucrt-x86_64-ninja`
+- A standard Windows Python 3.9+ environment (for example, conda).
+- Git.
 
-### 2. swap() Function Overload Conflicts
+Put `C:\msys64\ucrt64\bin` first on `PATH` before running CMake or pip so
+CMake selects the UCRT64 `g++.exe` compiler rather than MSVC. From `cmd.exe`:
 
-```
-error C2664: 'void dialect::swap(dialect::Graph &,dialect::Graph &)':
-cannot convert argument 1 from 'dialect::SepType' to 'dialect::Graph &'
-```
-
-**Affected file:** `cola/libdialect/constraints.cpp` (lines 218, 219, 228, 229, 251, 252, 261, 262)
-
-**Cause:** The code calls `swap()` on enum types, but a custom `dialect::swap(Graph&, Graph&)` overload shadows `std::swap`. MSVC is stricter about ADL (Argument Dependent Lookup) than GCC/Clang.
-
-### 3. Lambda Type Mismatch in Ternary Operator
-
-```
-error C2446: ':': no conversion from 'lambda_1' to 'lambda_2'
+```cmd
+set "PATH=C:\msys64\ucrt64\bin;%PATH%"
 ```
 
-**Affected file:** `cola/libdialect/trees.cpp` (lines 754, 758, 866)
+## Prepare adaptagrams
 
-**Cause:** Code uses ternary operator with two different lambda types. Each lambda has a unique type in C++, so they cannot be used in a ternary expression without conversion to `std::function`.
+Both toolchains use the same patched adaptagrams checkout. Clone a clean
+checkout and apply the compatibility patch from hola-graph:
 
-## Proposed Fixes
-
-To restore Windows support, the [adaptagrams fork](https://github.com/shakfu/adaptagrams) needs the following patches:
-
-### Fix 1: Replace Deprecated Function Adapters
-
-**Before:**
-```cpp
-#include <functional>
-using std::mem_fun;
-using std::bind2nd;
-
-// Usage
-for_each(items.begin(), items.end(), mem_fun(&Item::process));
-for_each(items.begin(), items.end(), bind2nd(mem_fun(&Item::setValue), value));
+```cmd
+git clone https://github.com/shakfu/adaptagrams.git ..\adaptagrams-patched
+cd ..\adaptagrams-patched
+git apply ..\hola-graph\scripts\patches\0001-libproject-cxx17-compat.patch
+cd ..\hola-graph
 ```
 
-**After:**
-```cpp
-#include <functional>
+Use the build directory and toolchain that match the compiler you are going
+to use for hola-graph. The project consumes the installed prefix from
+`thirdparty\adaptagrams`; reinstall that prefix when switching between MSVC
+and UCRT64.
 
-// Usage - replace with lambdas
-for_each(items.begin(), items.end(), [](Item* item) { item->process(); });
-for_each(items.begin(), items.end(), [value](Item* item) { item->setValue(value); });
+### Build adaptagrams with MSVC x64
 
-// Or use std::mem_fn (C++11+)
-for_each(items.begin(), items.end(), std::mem_fn(&Item::process));
+From an x64 Native Tools Command Prompt:
+
+```cmd
+cmake -S ..\adaptagrams-patched -B build\adaptagrams-msvc -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build\adaptagrams-msvc
+cmake --install build\adaptagrams-msvc --prefix "%CD%\thirdparty\adaptagrams"
 ```
 
-### Fix 2: Replace unary_function Inheritance
+This installs MSVC static libraries named `avoid.lib`, `cola.lib`,
+`dialect.lib`, `project.lib`, `topology.lib` and `vpsc.lib`. CMake selects the
+`.lib` names when `MSVC` is the compiler.
 
-**Before:**
-```cpp
-struct MyFunctor : public std::unary_function<T, R> {
-    R operator()(T arg) { ... }
-};
+Then build and test hola-graph:
+
+```cmd
+python -m pip install pybind11 scikit-build-core pytest networkx matplotlib
+python -m pip install -e . --no-build-isolation
+python -m pytest tests -q
 ```
 
-**After:**
-```cpp
-struct MyFunctor {
-    using argument_type = T;  // If needed for compatibility
-    using result_type = R;    // If needed for compatibility
-    R operator()(T arg) { ... }
-};
+### Build adaptagrams with MinGW UCRT64
+
+Make sure `C:\msys64\ucrt64\bin` is first on `PATH` and run:
+
+```cmd
+cmake -S ..\adaptagrams-patched -B build\adaptagrams-ucrt64 -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build\adaptagrams-ucrt64
+cmake --install build\adaptagrams-ucrt64 --prefix "%CD%\thirdparty\adaptagrams"
 ```
 
-### Fix 3: Fix swap() ADL Issues
+This installs static libraries named `libavoid.a`, `libcola.a`,
+`libdialect.a`, `libproject.a`, `libtopology.a` and `libvpsc.a`. CMake links
+the `.a` names for non-MSVC compilers.
 
-**Before:**
-```cpp
-// In constraints.cpp
-swap(sepType1, sepType2);  // Fails: finds dialect::swap(Graph&, Graph&)
+Then build and test hola-graph with the UCRT64 compiler:
+
+```cmd
+python -m pip install pybind11 scikit-build-core pytest networkx matplotlib
+python -m pip install -e . --no-build-isolation
+python -m pytest tests -q
 ```
 
-**After:**
-```cpp
-// Explicitly use std::swap for non-Graph types
-std::swap(sepType1, sepType2);
+#### UCRT64 runtime DLLs
 
-// Or rename dialect::swap to avoid shadowing
-namespace dialect {
-    void swapGraphs(Graph& a, Graph& b);  // Renamed
-}
+A MinGW/UCRT64-built `_core*.pyd` depends on these runtime DLLs from MSYS2:
+
+- `libgcc_s_seh-1.dll`
+- `libstdc++-6.dll`
+- `libwinpthread-1.dll`
+
+Python 3.8+ does not search `PATH` for extension module dependencies. Either
+add the directory before importing hola-graph:
+
+```python
+import os
+os.add_dll_directory(r"C:\msys64\ucrt64\bin")
 ```
 
-### Fix 4: Fix Lambda Ternary Expressions
+or copy the three DLLs next to the installed `_core*.pyd`. `*.dll` is ignored
+by git. The extension location can be checked with:
 
-**Before:**
-```cpp
-auto func = condition ? [](int x) { return x + 1; }
-                      : [](int x) { return x - 1; };
+```python
+import hola_graph._core
+print(hola_graph._core.__file__)
 ```
 
-**After:**
-```cpp
-std::function<int(int)> func = condition
-    ? std::function<int(int)>([](int x) { return x + 1; })
-    : std::function<int(int)>([](int x) { return x - 1; });
+## What the compatibility patch fixes
 
-// Or use if/else
-std::function<int(int)> func;
-if (condition) {
-    func = [](int x) { return x + 1; };
-} else {
-    func = [](int x) { return x - 1; };
-}
-```
+- `libproject/project.cpp`: replaces `std::mem_fun`, `std::bind2nd` and
+  `std::unary_function` usage removed in C++17. `libproject` is not used by
+  hola-graph at runtime, but keeping it buildable avoids breaking the fork's
+  default CMake build.
+- `libdialect/constraints.cpp`: qualifies the enum swaps as `std::swap` so
+  MSVC's stricter ADL handling does not select `dialect::swap(Graph&, Graph&)`.
+- `libdialect/trees.cpp`: replaces ternary expressions between two different
+  lambda types with explicit `std::function` assignment.
+- `libdialect/io.cpp`: moves TGLF stream reads and state updates out of
+  `COLA_ASSERT`, which is compiled out under `NDEBUG` in Release builds, and
+  tolerates CRLF line endings. Without this, Release builds mis-parse TGLF
+  files (for example `tests/test_graph.tglf` with the wrong node/edge counts).
+- `libdialect/CMakeLists.txt`: removes `libdialect` from the build include
+  directories (using the shared `cola` include root for the header file set
+  and `include` as its install destination). This prevents
+  `libdialect/io.h` from shadowing the UCRT system `<io.h>` included by
+  `<sys/stat.h>` under MinGW/GCC 16, while keeping the installed header layout
+  at `include/libdialect/*.h`.
 
-## Alternative: Force C++14 Mode
+## Scope and limitations
 
-A quicker (but less ideal) fix would be to force C++14 mode for adaptagrams on Windows. This would require modifying the adaptagrams CMakeLists.txt:
-
-```cmake
-if(MSVC)
-    set(CMAKE_CXX_STANDARD 14)
-    set(CMAKE_CXX_STANDARD_REQUIRED ON)
-    # Disable C++17 features
-    add_compile_options(/std:c++14)
-endif()
-```
-
-**Note:** This approach is not recommended long-term as C++14 support in MSVC may eventually be deprecated.
-
-## Testing Windows Builds Locally
-
-If you want to test Windows builds:
-
-1. Install Visual Studio 2022 with C++ workload
-2. Open "Developer Command Prompt for VS 2022"
-3. Clone and build:
-   ```cmd
-   git clone https://github.com/shakfu/hola-graph.git
-   cd hola-graph
-   pip install build
-   python -m build
-   ```
-
-## References
-
-- [C++17 Removed Features](https://en.cppreference.com/w/cpp/17#Removed_features)
-- [std::mem_fn (replacement for mem_fun)](https://en.cppreference.com/w/cpp/utility/functional/mem_fn)
-- [std::bind (replacement for bind2nd)](https://en.cppreference.com/w/cpp/utility/functional/bind)
-- [MSVC C++ Language Conformance](https://docs.microsoft.com/en-us/cpp/overview/visual-cpp-language-conformance)
+- Local source builds are supported for MSVC x64 and MinGW UCRT64.
+- Windows wheels and Windows CI remain disabled for now.
+- Verified with:
+  - Visual Studio Build Tools 2026 (MSVC 14.52) + Python 3.11: `103 passed`;
+  - MSYS2 UCRT64 (GCC 16.2) + Python 3.11: `103 passed`.

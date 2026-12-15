@@ -58,7 +58,8 @@ sdist.include = ["scripts/*"]
 
 [tool.cibuildwheel]
 build = "cp39-* cp310-* cp311-* cp312-* cp313-*"
-# Windows disabled: adaptagrams uses deprecated C++ features removed in C++17
+# Windows wheels are not enabled yet; local MSVC x64 and MinGW UCRT64 source
+# builds are documented in docs/windows_support.md.
 skip = "*-win* *-manylinux_i686 *-musllinux_* pp*"
 test-extras = "all"
 test-command = "pytest {project}/tests -v --ignore={project}/tests/test_examples.py -o pythonpath="

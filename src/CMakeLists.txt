@@ -20,29 +20,23 @@ target_include_directories(_core
 # libdialect -> libcola, libtopology, libavoid
 # libtopology -> libcola, libvpsc, libavoid
 # libcola -> libvpsc, libproject
+# File names come from the toolchain: libdialect.a (gcc, clang), dialect.lib (MSVC).
+set(HOLA_GRAPH_LIBS)
+foreach(name IN ITEMS dialect topology cola avoid project vpsc)
+    list(APPEND HOLA_GRAPH_LIBS
+        ${HOLA_GRAPH_LIB}/${CMAKE_STATIC_LIBRARY_PREFIX}${name}${CMAKE_STATIC_LIBRARY_SUFFIX})
+endforeach()
+
 if(UNIX AND NOT APPLE)
     # Use linker group to handle circular dependencies
     target_link_libraries(_core
         PRIVATE
         -Wl,--start-group
-        ${HOLA_GRAPH_LIB}/libdialect.a
-        ${HOLA_GRAPH_LIB}/libtopology.a
-        ${HOLA_GRAPH_LIB}/libcola.a
-        ${HOLA_GRAPH_LIB}/libavoid.a
-        ${HOLA_GRAPH_LIB}/libproject.a
-        ${HOLA_GRAPH_LIB}/libvpsc.a
+        ${HOLA_GRAPH_LIBS}
         -Wl,--end-group
     )
 else()
-    target_link_libraries(_core
-        PRIVATE
-        ${HOLA_GRAPH_LIB}/libdialect.a
-        ${HOLA_GRAPH_LIB}/libtopology.a
-        ${HOLA_GRAPH_LIB}/libcola.a
-        ${HOLA_GRAPH_LIB}/libavoid.a
-        ${HOLA_GRAPH_LIB}/libproject.a
-        ${HOLA_GRAPH_LIB}/libvpsc.a
-    )
+    target_link_libraries(_core PRIVATE ${HOLA_GRAPH_LIBS})
 endif()
 
 # Install the extension module (scikit-build-core handles the destination)

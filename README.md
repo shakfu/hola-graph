@@ -37,6 +37,10 @@ Requirements:
 - C++14 compatible compiler
 - CMake 3.18+
 
+On Windows, MSVC x64 and MinGW UCRT64 source builds are known to build locally;
+see [docs/windows_support.md](docs/windows_support.md). Windows CI is not yet
+passing, and there are no Windows wheels.
+
 ```bash
 # Clone the repository
 git clone https://github.com/shakfu/hola-graph.git
