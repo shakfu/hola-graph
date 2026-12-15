@@ -78,6 +78,7 @@ PYBIND11_MODULE(_core, m)
         .def("get_max_degree", &Graph::getMaxDegree, "Reports the maximum degree of any Node in this Graph.")
         .def("has_node", &Graph::hasNode, "Returns true if this Graph has a Node of the given ID.", py::arg("id"))
         .def("has_edge", &Graph::hasEdge, "Returns true if this Graph has an Edge of the given ID.", py::arg("id"))
+        .def("get_edge_lookup", &Graph::getEdgeLookup, "Read-only access to this Graph's lookup map for Edges by their ID.", py::return_value_policy::reference_internal)
         .def("sever_edge", &Graph::severEdge, "Sever an Edge in this Graph.", py::arg("edge"))
         .def("sever_node", &Graph::severNode, "Sever all the Edges incident to a Node in this Graph.", py::arg("node"))
         .def("remove_node", &Graph::removeNode, "Remove a Node from this Graph.", py::arg("node"))
@@ -225,6 +226,9 @@ PYBIND11_MODULE(_core, m)
 		.def("set_graph", &Edge::setGraph, "Tell the Edge which Graph it belongs to.", py::arg("graph"))
 		.def("sever", &Edge::sever, "Sever this Edge, i.e. remove it from the Nodes to which it is attached.")
 		.def("get_bounding_box", &Edge::getBoundingBox, "Get the bounding box for the edge, including its end points and route points.")
+        .def("get_source_end", &Edge::getSourceEnd, "Get the Node at the source end of this Edge.")
+        .def("get_target_end", &Edge::getTargetEnd, "Get the Node at the target end of this Edge.")
+        .def("get_end_ids", &Edge::getEndIds, "Get a pair {srcID, tgtID} for this Edge.")
 		.def("add_route_point", &Edge::addRoutePoint, "Add a point to the route.", py::arg("x"), py::arg("y"))
 		.def("has_bend_nodes", &Edge::hasBendNodes, "Check whether this Edge has any bend nodes.")
 		.def("rotate_90cw", &Edge::rotate90cw, "Rotate the connector route 90 degrees clockwise.")
@@ -341,7 +345,7 @@ PYBIND11_MODULE(_core, m)
         .def("getRootNodeID", (unsigned int (Tree::*)() const) &Tree::getRootNodeID, "Check the ID of the root ndoe.\n\nC++: Tree::getRootNodeID() const --> unsigned int")
         .def("isSymmetrical", (bool (Tree::*)() const) &Tree::isSymmetrical, "Check whether the layout is symmetrical.\n\n \n  Just because you have called a Tree's symmetricLayout method, does not\n        mean it acutally got a symmetrical layout! That is only possible if the\n        Tree's structure is in fact symmetrical. This method informs you whether\n        the latter is the case.\n\nC++: Tree::isSymmetrical() const --> bool")
         .def("buildRootlessBox", (std::shared_ptr<Node> (Tree::*)(enum CardinalDir) const) &Tree::buildRootlessBox, "Determine the size of the tree minus the root node, and the position\n         relative to the root node.\n\n \n  Before calling this method, the Tree should have been laid out, so the root\n        node should be centred at (0, 0), and the Tree's growth direction should be set.\n\n \n  The growth direction with respect to which the box should be computed.\n\n \n  A Node whose dimensions w x h gives the dimensions of the bounding box\n          of the tree, minus the root node (but not minus the inter-rank space between\n          the root node and the first rank), and whose position (x, y) gives the\n          vector from the centre of the root node to the centre of this box.\n\nC++: Tree::buildRootlessBox(enum CardinalDir) const --> std::shared_ptr<Node>", py::arg("growthDir"))
-        .def("size", (unsigned long (Tree::*)() const) &Tree::size, "Check how many nodes are in the tree.\n\nC++: Tree::size() const --> unsigned long")
+        .def("size", (size_t (Tree::*)() const) &Tree::size, "Check how many nodes are in the tree.\n\nC++: Tree::size() const --> size_t")
         .def("addNetworkToRoutingAdapter", [](Tree &o, struct RoutingAdapter & a0, enum TreeRoutingType const & a1) -> void { return o.addNetworkToRoutingAdapter(a0, a1); }, "", py::arg("ra"), py::arg("trt"))
         .def("addNetworkToRoutingAdapter", (void (Tree::*)(struct RoutingAdapter &, enum TreeRoutingType, std::shared_ptr<Graph>)) &Tree::addNetworkToRoutingAdapter, "Add the nodes and edges of this Tree to a RoutingAdapter.\n         This is useful either for routing just the Tree itself, or for adding the internal part\n         of the tree (i.e. everything except the root node) to another graph where the tree is\n         rooted.\n \n\n  The RoutingAdapter we are to augment.\n \n\n  Which type of routing you want.\n \n\n  The core Graph in the case that this Tree has been peeled off a core, and is\n                  to be reattched.\n \n\n If a core Graph is given, then the root node of the tree will be omitted from the RoutingAdapter.\n\nC++: Tree::addNetworkToRoutingAdapter(struct RoutingAdapter &, enum TreeRoutingType, std::shared_ptr<Graph>) --> void", py::arg("ra"), py::arg("trt"), py::arg("core"))
         .def("addNetwork", (void (Tree::*)(Graph &, std::map<unsigned int, std::shared_ptr<Node>, struct std::less<unsigned int>, std::allocator<struct std::pair<const unsigned int, std::shared_ptr<Node> > > > &, std::map<unsigned int, std::shared_ptr<Edge>, struct std::less<unsigned int>, std::allocator<struct std::pair<const unsigned int, std::shared_ptr<Edge> > > > &)) &Tree::addNetwork, "Add the Nodes and Edges of this tree to a Graph.\n \n\n  The Graph to which the Nodes and Edges are to be added.\n \n\n  A place to record the tree nodes that are constructred.\n \n\n  A place to record the tree edges that are constructred.\n \n\n  Before adding each Node to the given Graph G we check whether G already has a Node that reports\n        the same ID; if it does, we do not add the Node. This is useful so that root nodes are not\n        overwritten when reattaching peeled trees to a core graph.\n\nC++: Tree::addNetwork(Graph &, std::map<unsigned int, std::shared_ptr<Node>, struct std::less<unsigned int>, std::allocator<struct std::pair<const unsigned int, std::shared_ptr<Node> > > > &, std::map<unsigned int, std::shared_ptr<Edge>, struct std::less<unsigned int>, std::allocator<struct std::pair<const unsigned int, std::shared_ptr<Edge> > > > &) --> void", py::arg("G"), py::arg("treeNodes"), py::arg("treeEdges"))
@@ -363,7 +367,7 @@ PYBIND11_MODULE(_core, m)
         .def("layoutWithCurrentConstraints", (void (ACALayout::*)()) &ACALayout::layoutWithCurrentConstraints, "Run layout with current constraints, and with or without overlap\n prevention, as per the current settings.\n\nC++: ACALayout::layoutWithCurrentConstraints() --> void")
         .def("updateGraph", (void (ACALayout::*)()) &ACALayout::updateGraph, "For forward compatibility (i.e. with Graphs), we offer a convenience method\n        to update the Graph (when we have one) with the positions and constraints chosen\n        by this object.\n\nC++: ACALayout::updateGraph() --> void")
         .def("updateSepMatrix", (void (ACALayout::*)()) &ACALayout::updateSepMatrix, "Update the SepMatrix of the Graph on which this ACALayout was built (if any).\n\nC++: ACALayout::updateSepMatrix() --> void")
-        .def("updateSepMatrix", (void (ACALayout::*)(class SepMatrix &, const class std::map<unsigned long, unsigned int, struct std::less<unsigned long>, class std::allocator<struct std::pair<const unsigned long, unsigned int> > > &)) &ACALayout::updateSepMatrix, "Update a given SepMatrix with all the ordered alignment constraints generated\n        by this ACA layout.\n\n \n  the SepMatrix to be updated.\n \n\n  a mapping from Rectangle indices back to the IDs of the Nodes they represent.\n\nC++: ACALayout::updateSepMatrix(class SepMatrix &, const class std::map<unsigned long, unsigned int, struct std::less<unsigned long>, class std::allocator<struct std::pair<const unsigned long, unsigned int> > > &) --> void", py::arg("M"), py::arg("ix2id"))
+        .def("updateSepMatrix", (void (ACALayout::*)(class SepMatrix &, const class std::map<size_t, unsigned int, struct std::less<size_t>, class std::allocator<struct std::pair<const size_t, unsigned int> > > &)) &ACALayout::updateSepMatrix, "Update a given SepMatrix with all the ordered alignment constraints generated\n        by this ACA layout.\n\n \n  the SepMatrix to be updated.\n \n\n  a mapping from Rectangle indices back to the IDs of the Nodes they represent.\n\nC++: ACALayout::updateSepMatrix(class SepMatrix &, const class std::map<size_t, unsigned int, struct std::less<size_t>, class std::allocator<struct std::pair<const size_t, unsigned int> > > &) --> void", py::arg("M"), py::arg("ix2id"))
         .def("outputInstanceToSVG", (void (ACALayout::*)(std::string)) &ACALayout::outputInstanceToSVG, "C++: ACALayout::outputInstanceToSVG(std::string) --> void", py::arg("filename"))
         .def("getFDLayout", (class cola::ConstrainedFDLayout * (ACALayout::*)()) &ACALayout::getFDLayout, "C++: ACALayout::getFDLayout() --> class cola::ConstrainedFDLayout *", py::return_value_policy::reference_internal)
         .def("addBendPointPenalty", (void (ACALayout::*)(bool)) &ACALayout::addBendPointPenalty, "Control whether we avoid making bend points.\n\n We refer to a node of degree 2 as a \"bend point\" when one of its\n edges has been aligned horizontally and the other vertically.\n\n The default value of addBendPointPenalty is true. In this case a penalty\n score is added when choosing the next alignment in order to postpone\n creating bend points until no other choices remain.\n\n If set to false then there is no penalty score to postpone the creation\n of bend points.\n\n When there is both bend point penalty and leaf penalty (see below), then\n bend points will be created before leaf edges are aligned. This can be\n reversed by altering the BP_PENALTY and LEAF_PENALTY constants.\n\nC++: ACALayout::addBendPointPenalty(bool) --> void", py::arg("b"))
@@ -402,6 +406,11 @@ PYBIND11_MODULE(_core, m)
         ;
 
     m.def("sortOrdAlignsByPenalty", (bool (*)(const struct OrderedAlignment *, const struct OrderedAlignment *)) &sortOrdAlignsByPenalty, "C++: sortOrdAlignsByPenalty(const struct OrderedAlignment *, const struct OrderedAlignment *) --> bool", py::arg("lhs"), py::arg("rhs"));
+
+    py::enum_<Avoid::RouterFlag>(m, "RouterFlag", "Connector routing modes used by Graph.route().")
+        .value("PolyLineRouting", Avoid::PolyLineRouting)
+        .value("OrthogonalRouting", Avoid::OrthogonalRouting)
+        ;
 
     py::enum_<ACAFlag>(m, "ACAFlag", py::arithmetic(), "Flags for Adaptive Constrained Alignment layout direction.")
         .value("ACAHORIZ", ACAHORIZ)
@@ -622,16 +631,16 @@ PYBIND11_MODULE(_core, m)
             }
             py::pybind11_fail("Tried to call pure virtual function \"PolygonInterface::empty\"");
         }
-        unsigned long size() const override {
+        size_t size() const override {
             py::gil_scoped_acquire gil;
             py::function overload = py::get_overload(static_cast<const Avoid::PolygonInterface *>(this), "size");
             if (overload) {
                 auto o = overload.operator()<py::return_value_policy::reference>();
-                if (py::detail::cast_is_temporary_value_reference<unsigned long>::value) {
-                    static py::detail::override_caster_t<unsigned long> caster;
-                    return py::detail::cast_ref<unsigned long>(std::move(o), caster);
+                if (py::detail::cast_is_temporary_value_reference<size_t>::value) {
+                    static py::detail::override_caster_t<size_t> caster;
+                    return py::detail::cast_ref<size_t>(std::move(o), caster);
                 }
-                else return py::detail::cast_safe<unsigned long>(std::move(o));
+                else return py::detail::cast_safe<size_t>(std::move(o));
             }
             py::pybind11_fail("Tried to call pure virtual function \"PolygonInterface::size\"");
         }
@@ -648,7 +657,7 @@ PYBIND11_MODULE(_core, m)
             }
             py::pybind11_fail("Tried to call pure virtual function \"PolygonInterface::id\"");
         }
-        const class Avoid::Point & at(unsigned long a0) const override {
+        const class Avoid::Point & at(size_t a0) const override {
             py::gil_scoped_acquire gil;
             py::function overload = py::get_overload(static_cast<const Avoid::PolygonInterface *>(this), "at");
             if (overload) {
@@ -692,16 +701,16 @@ PYBIND11_MODULE(_core, m)
             }
             return Polygon::empty();
         }
-        unsigned long size() const override {
+        size_t size() const override {
             py::gil_scoped_acquire gil;
             py::function overload = py::get_overload(static_cast<const Avoid::Polygon *>(this), "size");
             if (overload) {
                 auto o = overload.operator()<py::return_value_policy::reference>();
-                if (py::detail::cast_is_temporary_value_reference<unsigned long>::value) {
-                    static py::detail::override_caster_t<unsigned long> caster;
-                    return py::detail::cast_ref<unsigned long>(std::move(o), caster);
+                if (py::detail::cast_is_temporary_value_reference<size_t>::value) {
+                    static py::detail::override_caster_t<size_t> caster;
+                    return py::detail::cast_ref<size_t>(std::move(o), caster);
                 }
-                else return py::detail::cast_safe<unsigned long>(std::move(o));
+                else return py::detail::cast_safe<size_t>(std::move(o));
             }
             return Polygon::size();
         }
@@ -718,7 +727,7 @@ PYBIND11_MODULE(_core, m)
             }
             return Polygon::id();
         }
-        const class Avoid::Point & at(unsigned long a0) const override {
+        const class Avoid::Point & at(size_t a0) const override {
             py::gil_scoped_acquire gil;
             py::function overload = py::get_overload(static_cast<const Avoid::Polygon *>(this), "at");
             if (overload) {
@@ -763,16 +772,16 @@ PYBIND11_MODULE(_core, m)
             }
             return ReferencingPolygon::empty();
         }
-        unsigned long size() const override {
+        size_t size() const override {
             py::gil_scoped_acquire gil;
             py::function overload = py::get_overload(static_cast<const Avoid::ReferencingPolygon *>(this), "size");
             if (overload) {
                 auto o = overload.operator()<py::return_value_policy::reference>();
-                if (py::detail::cast_is_temporary_value_reference<unsigned long>::value) {
-                    static py::detail::override_caster_t<unsigned long> caster;
-                    return py::detail::cast_ref<unsigned long>(std::move(o), caster);
+                if (py::detail::cast_is_temporary_value_reference<size_t>::value) {
+                    static py::detail::override_caster_t<size_t> caster;
+                    return py::detail::cast_ref<size_t>(std::move(o), caster);
                 }
-                else return py::detail::cast_safe<unsigned long>(std::move(o));
+                else return py::detail::cast_safe<size_t>(std::move(o));
             }
             return ReferencingPolygon::size();
         }
@@ -789,7 +798,7 @@ PYBIND11_MODULE(_core, m)
             }
             return ReferencingPolygon::id();
         }
-        const class Avoid::Point & at(unsigned long a0) const override {
+        const class Avoid::Point & at(size_t a0) const override {
             py::gil_scoped_acquire gil;
             py::function overload = py::get_overload(static_cast<const Avoid::ReferencingPolygon *>(this), "at");
             if (overload) {
@@ -833,16 +842,16 @@ PYBIND11_MODULE(_core, m)
             }
             return Polygon::empty();
         }
-        unsigned long size() const override {
+        size_t size() const override {
             py::gil_scoped_acquire gil;
             py::function overload = py::get_overload(static_cast<const Avoid::Rectangle *>(this), "size");
             if (overload) {
                 auto o = overload.operator()<py::return_value_policy::reference>();
-                if (py::detail::cast_is_temporary_value_reference<unsigned long>::value) {
-                    static py::detail::override_caster_t<unsigned long> caster;
-                    return py::detail::cast_ref<unsigned long>(std::move(o), caster);
+                if (py::detail::cast_is_temporary_value_reference<size_t>::value) {
+                    static py::detail::override_caster_t<size_t> caster;
+                    return py::detail::cast_ref<size_t>(std::move(o), caster);
                 }
-                else return py::detail::cast_safe<unsigned long>(std::move(o));
+                else return py::detail::cast_safe<size_t>(std::move(o));
             }
             return Polygon::size();
         }
@@ -859,7 +868,7 @@ PYBIND11_MODULE(_core, m)
             }
             return Polygon::id();
         }
-        const class Avoid::Point & at(unsigned long a0) const override {
+        const class Avoid::Point & at(size_t a0) const override {
             py::gil_scoped_acquire gil;
             py::function overload = py::get_overload(static_cast<const Avoid::Rectangle *>(this), "at");
             if (overload) {
@@ -889,7 +898,7 @@ PYBIND11_MODULE(_core, m)
         .def("equals", [](Avoid::Point const &o, const class Avoid::Point & a0) -> bool { return o.equals(a0); }, "", py::arg("rhs"))
         .def("equals", (bool (Avoid::Point::*)(const class Avoid::Point &, double) const) &Avoid::Point::equals, "Comparison operator. Returns true if at same position,\n         or at effectively the same position for a given value of\n         epsilson.\n\n \n      The point to compare with this one.\n \n\n  Value of epsilon to use during comparison.\n \n\n              The result of the comparison.\n \n\n         operator==()\n\nC++: Avoid::Point::equals(const class Avoid::Point &, double) const --> bool", py::arg("rhs"), py::arg("epsilon"))
         .def("__ne__", (bool (Avoid::Point::*)(const class Avoid::Point &) const) &Avoid::Point::operator!=, "Comparison operator. Returns true if at different positions.\n\n \n  The point to compare with this one.\n \n\n          The result of the comparison.\n\nC++: Avoid::Point::operator!=(const class Avoid::Point &) const --> bool", py::arg("rhs"))
-        .def("__getitem__", (double & (Avoid::Point::*)(const unsigned long)) &Avoid::Point::operator[], "Returns the x or y value of the point, given the dimension.\n\n \n  The dimension:  0 for x, 1 for y.\n \n\n                The component of the point in that dimension.\n\nC++: Avoid::Point::operator[](const unsigned long) --> double &", py::return_value_policy::automatic, py::arg("dimension"))
+        .def("__getitem__", (double & (Avoid::Point::*)(const size_t)) &Avoid::Point::operator[], "Returns the x or y value of the point, given the dimension.\n\n \n  The dimension:  0 for x, 1 for y.\n \n\n                The component of the point in that dimension.\n\nC++: Avoid::Point::operator[](const size_t) --> double &", py::return_value_policy::automatic, py::arg("dimension"))
         .def("__add__", (class Avoid::Point (Avoid::Point::*)(const class Avoid::Point &) const) &Avoid::Point::operator+, "C++: Avoid::Point::operator+(const class Avoid::Point &) const --> class Avoid::Point", py::arg("rhs"))
         .def("__sub__", (class Avoid::Point (Avoid::Point::*)(const class Avoid::Point &) const) &Avoid::Point::operator-, "C++: Avoid::Point::operator-(const class Avoid::Point &) const --> class Avoid::Point", py::arg("rhs"))
         .def("assign", (class Avoid::Point & (Avoid::Point::*)(const class Avoid::Point &)) &Avoid::Point::operator=, "C++: Avoid::Point::operator=(const class Avoid::Point &) --> class Avoid::Point &", py::return_value_policy::automatic, py::arg(""))
@@ -899,7 +908,7 @@ PYBIND11_MODULE(_core, m)
         .def( py::init( [](){ return new Avoid::Box(); } ) )
         .def_readwrite("min", &Avoid::Box::min)
         .def_readwrite("max", &Avoid::Box::max)
-        .def("length", (double (Avoid::Box::*)(unsigned long) const) &Avoid::Box::length, "C++: Avoid::Box::length(unsigned long) const --> double", py::arg("dimension"))
+        .def("length", (double (Avoid::Box::*)(size_t) const) &Avoid::Box::length, "C++: Avoid::Box::length(size_t) const --> double", py::arg("dimension"))
         .def("width", (double (Avoid::Box::*)() const) &Avoid::Box::width, "C++: Avoid::Box::width() const --> double")
         .def("height", (double (Avoid::Box::*)() const) &Avoid::Box::height, "C++: Avoid::Box::height() const --> double")
         ;
@@ -909,9 +918,9 @@ PYBIND11_MODULE(_core, m)
         .def(py::init<PyCallBack_Avoid_PolygonInterface const &>())
         .def("clear", (void (Avoid::PolygonInterface::*)()) &Avoid::PolygonInterface::clear, "Resets this to the empty polygon.\n\nC++: Avoid::PolygonInterface::clear() --> void")
         .def("empty", (bool (Avoid::PolygonInterface::*)() const) &Avoid::PolygonInterface::empty, "Returns true if this polygon is empty.\n\nC++: Avoid::PolygonInterface::empty() const --> bool")
-        .def("size", (unsigned long (Avoid::PolygonInterface::*)() const) &Avoid::PolygonInterface::size, "Returns the number of points in this polygon.\n\nC++: Avoid::PolygonInterface::size() const --> unsigned long")
+        .def("size", (size_t (Avoid::PolygonInterface::*)() const) &Avoid::PolygonInterface::size, "Returns the number of points in this polygon.\n\nC++: Avoid::PolygonInterface::size() const --> size_t")
         .def("id", (int (Avoid::PolygonInterface::*)() const) &Avoid::PolygonInterface::id, "Returns the ID value associated with this polygon.\n\nC++: Avoid::PolygonInterface::id() const --> int")
-        .def("at", (const class Avoid::Point & (Avoid::PolygonInterface::*)(unsigned long) const) &Avoid::PolygonInterface::at, "Returns a specific point in the polygon.\n \n\n  The array index of the point to be returned.\n\nC++: Avoid::PolygonInterface::at(unsigned long) const --> const class Avoid::Point &", py::return_value_policy::automatic, py::arg("index"))
+        .def("at", (const class Avoid::Point & (Avoid::PolygonInterface::*)(size_t) const) &Avoid::PolygonInterface::at, "Returns a specific point in the polygon.\n \n\n  The array index of the point to be returned.\n\nC++: Avoid::PolygonInterface::at(size_t) const --> const class Avoid::Point &", py::return_value_policy::automatic, py::arg("index"))
         .def("bounding_rect_polygon", (class Avoid::Polygon (Avoid::PolygonInterface::*)() const) &Avoid::PolygonInterface::boundingRectPolygon, "Returns the bounding rectangle for this polygon.\n\n \n A new Rectangle representing the bounding box.\n\nC++: Avoid::PolygonInterface::boundingRectPolygon() const --> class Avoid::Polygon")
         .def("offset_bounding_box", (class Avoid::Box (Avoid::PolygonInterface::*)(double) const) &Avoid::PolygonInterface::offsetBoundingBox, "Returns the bounding rectangle that contains this polygon\n         with optionally some buffer space around it for routing.\n\n If a buffer distance of zero is given, then this method returns\n the bounding rectangle for the shape's polygon.\n\n \n  Extra distance to pad each side of the rect.\n \n\n    The bounding box for the polygon.\n\nC++: Avoid::PolygonInterface::offsetBoundingBox(double) const --> class Avoid::Box", py::arg("offset"))
         .def("offset_polygon", (class Avoid::Polygon (Avoid::PolygonInterface::*)(double) const) &Avoid::PolygonInterface::offsetPolygon, "C++: Avoid::PolygonInterface::offsetPolygon(double) const --> class Avoid::Polygon", py::arg("offset"))
@@ -938,10 +947,10 @@ PYBIND11_MODULE(_core, m)
         .def_readwrite("checkpointsOnRoute", &Avoid::Polygon::checkpointsOnRoute)
         .def("clear", (void (Avoid::Polygon::*)()) &Avoid::Polygon::clear, "Resets this to the empty polygon.\n\nC++: Avoid::Polygon::clear() --> void")
         .def("empty", (bool (Avoid::Polygon::*)() const) &Avoid::Polygon::empty, "Returns true if this polygon is empty.\n\nC++: Avoid::Polygon::empty() const --> bool")
-        .def("size", (unsigned long (Avoid::Polygon::*)() const) &Avoid::Polygon::size, "Returns the number of points in this polygon.\n\nC++: Avoid::Polygon::size() const --> unsigned long")
+        .def("size", (size_t (Avoid::Polygon::*)() const) &Avoid::Polygon::size, "Returns the number of points in this polygon.\n\nC++: Avoid::Polygon::size() const --> size_t")
         .def("id", (int (Avoid::Polygon::*)() const) &Avoid::Polygon::id, "Returns the ID value associated with this polygon.\n\nC++: Avoid::Polygon::id() const --> int")
-        .def("at", (const class Avoid::Point & (Avoid::Polygon::*)(unsigned long) const) &Avoid::Polygon::at, "Returns a specific point in the polygon.\n \n\n  The array index of the point to be returned.\n\nC++: Avoid::Polygon::at(unsigned long) const --> const class Avoid::Point &", py::return_value_policy::automatic, py::arg("index"))
-        .def("setPoint", (void (Avoid::Polygon::*)(unsigned long, const class Avoid::Point &)) &Avoid::Polygon::setPoint, "Sets a position for a particular point in the polygon..\n \n\n  The array index of the point to be set.\n \n\n  The point value to be assigned..\n\nC++: Avoid::Polygon::setPoint(unsigned long, const class Avoid::Point &) --> void", py::arg("index"), py::arg("point"))
+        .def("at", (const class Avoid::Point & (Avoid::Polygon::*)(size_t) const) &Avoid::Polygon::at, "Returns a specific point in the polygon.\n \n\n  The array index of the point to be returned.\n\nC++: Avoid::Polygon::at(size_t) const --> const class Avoid::Point &", py::return_value_policy::automatic, py::arg("index"))
+        .def("setPoint", (void (Avoid::Polygon::*)(size_t, const class Avoid::Point &)) &Avoid::Polygon::setPoint, "Sets a position for a particular point in the polygon..\n \n\n  The array index of the point to be set.\n \n\n  The point value to be assigned..\n\nC++: Avoid::Polygon::setPoint(size_t, const class Avoid::Point &) --> void", py::arg("index"), py::arg("point"))
         .def("simplify", (class Avoid::Polygon (Avoid::Polygon::*)() const) &Avoid::Polygon::simplify, "Returns a simplified Polyline, where all collinear line\n         segments have been collapsed down into single line \n         segments.\n\n \n A new polyline with a simplified representation.\n\nC++: Avoid::Polygon::simplify() const --> class Avoid::Polygon")
         .def("curvedPolyline", [](Avoid::Polygon const &o, const double & a0) -> Avoid::Polygon { return o.curvedPolyline(a0); }, "", py::arg("curve_amount"))
         .def("curvedPolyline", (class Avoid::Polygon (Avoid::Polygon::*)(const double, const bool) const) &Avoid::Polygon::curvedPolyline, "Returns a curved approximation of this multi-segment \n         PolyLine, with the corners replaced by smooth Bezier \n         curves.\n\n This function does not do any further obstacle avoidance with the\n curves produced.  Hence, you would usually specify a curve_amount\n in similar size to the space buffer around obstacles in the scene.\n This way the curves will cut the corners around shapes but still\n run within this buffer space.\n\n \n  Describes the distance along the end of each \n                       line segment to turn into a curve.\n \n\n        Describes whether the Polygon should be \n                       treated as closed.  Defaults to false.\n \n\n A new polyline (polygon) representing the curved path.\n         Its points represent endpoints of line segments and \n         Bezier spline control points.  The Polygon::ts vector for\n         this returned polygon is populated with a character for \n         each point describing its type.\n \n\n     ts\n\nC++: Avoid::Polygon::curvedPolyline(const double, const bool) const --> class Avoid::Polygon", py::arg("curve_amount"), py::arg("closed"))
@@ -961,9 +970,9 @@ PYBIND11_MODULE(_core, m)
         .def_readwrite("psPoints", &Avoid::ReferencingPolygon::psPoints)
         .def("clear", (void (Avoid::ReferencingPolygon::*)()) &Avoid::ReferencingPolygon::clear, "C++: Avoid::ReferencingPolygon::clear() --> void")
         .def("empty", (bool (Avoid::ReferencingPolygon::*)() const) &Avoid::ReferencingPolygon::empty, "C++: Avoid::ReferencingPolygon::empty() const --> bool")
-        .def("size", (unsigned long (Avoid::ReferencingPolygon::*)() const) &Avoid::ReferencingPolygon::size, "C++: Avoid::ReferencingPolygon::size() const --> unsigned long")
+        .def("size", (size_t (Avoid::ReferencingPolygon::*)() const) &Avoid::ReferencingPolygon::size, "C++: Avoid::ReferencingPolygon::size() const --> size_t")
         .def("id", (int (Avoid::ReferencingPolygon::*)() const) &Avoid::ReferencingPolygon::id, "C++: Avoid::ReferencingPolygon::id() const --> int")
-        .def("at", (const class Avoid::Point & (Avoid::ReferencingPolygon::*)(unsigned long) const) &Avoid::ReferencingPolygon::at, "C++: Avoid::ReferencingPolygon::at(unsigned long) const --> const class Avoid::Point &", py::return_value_policy::automatic, py::arg("index"))
+        .def("at", (const class Avoid::Point & (Avoid::ReferencingPolygon::*)(size_t) const) &Avoid::ReferencingPolygon::at, "C++: Avoid::ReferencingPolygon::at(size_t) const --> const class Avoid::Point &", py::return_value_policy::automatic, py::arg("index"))
         .def("assign", (class Avoid::ReferencingPolygon & (Avoid::ReferencingPolygon::*)(const class Avoid::ReferencingPolygon &)) &Avoid::ReferencingPolygon::operator=, "C++: Avoid::ReferencingPolygon::operator=(const class Avoid::ReferencingPolygon &) --> class Avoid::ReferencingPolygon &", py::return_value_policy::automatic, py::arg(""))
         ;
 

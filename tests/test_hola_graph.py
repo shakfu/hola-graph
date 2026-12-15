@@ -1145,3 +1145,95 @@ class TestMatplotlibVisualization:
         assert fig is not None, "plot_comparison should return a figure"
         assert ax1 is not None, "plot_comparison should return first axes"
         assert ax2 is not None, "plot_comparison should return second axes"
+
+
+# =============================================================================
+# Routing and Disconnect Tests
+# =============================================================================
+
+
+class TestRouteAndDisconnect:
+    """Tests for low-level routing bindings and HolaGraph edge removal."""
+
+    def test_core_edge_lookup_and_endpoints(self):
+        g = Graph()
+        a = Node.allocate(0.0, 0.0, 20.0, 20.0)
+        b = Node.allocate(100.0, 0.0, 20.0, 20.0)
+        g.add_node(a)
+        g.add_node(b)
+        edge = g.add_edge(a, b)
+
+        lookup = g.get_edge_lookup()
+        assert edge.id() in lookup
+        bound = lookup[edge.id()]
+        assert bound.get_end_ids() == (a.id, b.id)
+        assert bound.get_source_end().id == a.id
+        assert bound.get_target_end().id == b.id
+
+    def test_router_flag_route(self):
+        from hola_graph._core import RouterFlag
+
+        g = Graph()
+        a = Node.allocate(0.0, 0.0, 20.0, 20.0)
+        b = Node.allocate(100.0, 0.0, 20.0, 20.0)
+        g.add_node(a)
+        g.add_node(b)
+        g.add_edge(a, b)
+
+        g.route(RouterFlag.OrthogonalRouting)
+        assert len(g.to_svg()) > 0
+
+    def test_hola_graph_route_preserves_positions(self):
+        from hola_graph import HolaGraph
+
+        g = HolaGraph()
+        a = g.add_node(30, 20, label="A")
+        b = g.add_node(30, 20, label="B")
+        g.connect(a, b)
+        g.layout()
+        before = (a.position, b.position)
+
+        g.route()
+        assert (a.position, b.position) == before
+        assert len(g.to_svg()) > 0
+
+    def test_disconnect_respects_direction(self):
+        from hola_graph import HolaGraph
+
+        g = HolaGraph()
+        a = g.add_node(30, 20, label="A")
+        b = g.add_node(30, 20, label="B")
+        g.connect(a, b)
+
+        assert g.disconnect(b, a) is False
+        assert g.num_edges == 1
+        assert g.disconnect(a, b) is True
+        assert g.num_edges == 0
+
+    def test_disconnect_undirected_keyword(self):
+        from hola_graph import HolaGraph
+
+        g = HolaGraph()
+        a = g.add_node(30, 20, label="A")
+        b = g.add_node(30, 20, label="B")
+        g.connect(a, b)
+
+        assert g.disconnect(b, a, directed=False) is True
+        assert g.num_edges == 0
+
+    def test_disconnect_bidirectional_edges(self):
+        from hola_graph import HolaGraph
+
+        g = HolaGraph()
+        a = g.add_node(30, 20, label="A")
+        b = g.add_node(30, 20, label="B")
+        g.connect(a, b)
+        g.connect(b, a)
+        assert g.num_edges == 2
+
+        assert g.disconnect(a, b) is True
+        assert g.num_edges == 1
+        remaining = [
+            edge.get_end_ids() for edge in g._graph.get_edge_lookup().values()
+        ]
+        assert remaining == [(b.id, a.id)]
