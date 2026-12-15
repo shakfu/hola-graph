@@ -12,6 +12,7 @@ thirdparty
 
 # project detritus
 .ruff_cache
+history/
 
 
 # Byte-compiled / optimized / DLL files
@@ -21,6 +22,8 @@ __pycache__/
 
 # C extensions
 *.so
+*.dll
+*.exe
 
 # Distribution / packaging
 .Python

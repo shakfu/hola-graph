@@ -20,28 +20,37 @@ target_include_directories(_core
 # libdialect -> libcola, libtopology, libavoid
 # libtopology -> libcola, libvpsc, libavoid
 # libcola -> libvpsc, libproject
+if(MSVC)
+    set(HOLA_GRAPH_LIBS
+        ${HOLA_GRAPH_LIB}/dialect.lib
+        ${HOLA_GRAPH_LIB}/topology.lib
+        ${HOLA_GRAPH_LIB}/cola.lib
+        ${HOLA_GRAPH_LIB}/avoid.lib
+        ${HOLA_GRAPH_LIB}/project.lib
+        ${HOLA_GRAPH_LIB}/vpsc.lib
+    )
+else()
+    set(HOLA_GRAPH_LIBS
+        ${HOLA_GRAPH_LIB}/libdialect.a
+        ${HOLA_GRAPH_LIB}/libtopology.a
+        ${HOLA_GRAPH_LIB}/libcola.a
+        ${HOLA_GRAPH_LIB}/libavoid.a
+        ${HOLA_GRAPH_LIB}/libproject.a
+        ${HOLA_GRAPH_LIB}/libvpsc.a
+    )
+endif()
 if(UNIX AND NOT APPLE)
     # Use linker group to handle circular dependencies
     target_link_libraries(_core
         PRIVATE
         -Wl,--start-group
-        ${HOLA_GRAPH_LIB}/libdialect.a
-        ${HOLA_GRAPH_LIB}/libtopology.a
-        ${HOLA_GRAPH_LIB}/libcola.a
-        ${HOLA_GRAPH_LIB}/libavoid.a
-        ${HOLA_GRAPH_LIB}/libproject.a
-        ${HOLA_GRAPH_LIB}/libvpsc.a
+        ${HOLA_GRAPH_LIBS}
         -Wl,--end-group
     )
 else()
     target_link_libraries(_core
         PRIVATE
-        ${HOLA_GRAPH_LIB}/libdialect.a
-        ${HOLA_GRAPH_LIB}/libtopology.a
-        ${HOLA_GRAPH_LIB}/libcola.a
-        ${HOLA_GRAPH_LIB}/libavoid.a
-        ${HOLA_GRAPH_LIB}/libproject.a
-        ${HOLA_GRAPH_LIB}/libvpsc.a
+        ${HOLA_GRAPH_LIBS}
     )
 endif()
 

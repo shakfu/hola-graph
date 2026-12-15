@@ -37,6 +37,10 @@ Requirements:
 - C++14 compatible compiler
 - CMake 3.18+
 
+On Windows, both MSVC x64 and MinGW UCRT64 source builds are supported using
+the CMake steps in [docs/windows_support.md](docs/windows_support.md). Windows
+wheels remain disabled.
+
 ```bash
 # Clone the repository
 git clone https://github.com/shakfu/hola-graph.git

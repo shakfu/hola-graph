@@ -1,3 +1,176 @@
+diff --git a/cola/libdialect/CMakeLists.txt b/cola/libdialect/CMakeLists.txt
+index 3accc4f..5622f5a 100644
+--- a/cola/libdialect/CMakeLists.txt
++++ b/cola/libdialect/CMakeLists.txt
+@@ -62,3 +62,3 @@ target_sources(
+     FILE_SET libdialect_headers
+-    BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}
++    BASE_DIRS ${CMAKE_SOURCE_DIR}/cola
+     TYPE HEADERS
+@@ -70,3 +70,2 @@ target_include_directories(${LIB_NAME}
+     ${CMAKE_SOURCE_DIR}/cola
+-    ${CMAKE_CURRENT_SOURCE_DIR}
+ )
+@@ -101,3 +100,3 @@ install(
+     TARGETS ${LIB_NAME}
+-    FILE_SET libdialect_headers DESTINATION include/libdialect
++    FILE_SET libdialect_headers DESTINATION include
+ )
+diff --git a/cola/libdialect/constraints.cpp b/cola/libdialect/constraints.cpp
+index 942a73a..0c40174 100644
+--- a/cola/libdialect/constraints.cpp
++++ b/cola/libdialect/constraints.cpp
+@@ -215,8 +215,8 @@ void SepPair::transform(SepTransform tf) {
+     switch(tf) {
+         case SepTransform::ROTATE90CW:
+             // Swap x- and y-types.
+-            swap(xst, yst);
+-            swap(xgt, ygt);
++            std::swap(xst, yst);
++            std::swap(xgt, ygt);
+             // xgap <- -ygap
+             // ygap <- +xgap
+             g = xgap;
+@@ -225,8 +225,8 @@ void SepPair::transform(SepTransform tf) {
+             break;
+         case SepTransform::ROTATE90ACW:
+             // Swap x- and y-types.
+-            swap(xst, yst);
+-            swap(xgt, ygt);
++            std::swap(xst, yst);
++            std::swap(xgt, ygt);
+             // xgap <- +ygap
+             // ygap <- -xgap
+             g = xgap;
+@@ -248,8 +248,8 @@ void SepPair::transform(SepTransform tf) {
+             break;
+         case SepTransform::FLIPMD:
+             // Swap x- and y-types.
+-            swap(xst, yst);
+-            swap(xgt, ygt);
++            std::swap(xst, yst);
++            std::swap(xgt, ygt);
+             // xgap <- +ygap
+             // ygap <- +xgap
+             g = xgap;
+@@ -258,8 +258,8 @@ void SepPair::transform(SepTransform tf) {
+             break;
+         case SepTransform::FLIPOD:
+             // Swap x- and y-types.
+-            swap(xst, yst);
+-            swap(xgt, ygt);
++            std::swap(xst, yst);
++            std::swap(xgt, ygt);
+             // xgap <- -ygap
+             // ygap <- -xgap
+             g = xgap;
+diff --git a/cola/libdialect/io.cpp b/cola/libdialect/io.cpp
+index 84f9969..389472d 100644
+--- a/cola/libdialect/io.cpp
++++ b/cola/libdialect/io.cpp
+@@ -68,6 +68,10 @@ Graph_SP dialect::buildGraphFromTglf(istream &in) {
+     Node_SP node;
+     Edge_SP edge;
+     while (getline(in, line)) {
++        // Tolerate CRLF line endings when parsing files produced on Windows.
++        if (!line.empty() && line.back() == '\r') {
++            line.pop_back();
++        }
+         // Skip empty lines.
+         if (line.empty()) continue;
+         // Comment lines begin with "//". (See https://stackoverflow.com/a/40441240)
+@@ -75,7 +79,8 @@ Graph_SP dialect::buildGraphFromTglf(istream &in) {
+         // Check for "#" lines.
+         if (line == "#") {
+             // Time to change state.
+-            COLA_ASSERT(++state < 3);
++            ++state;
++            COLA_ASSERT(state < 3);
+             // And continue to the next line.
+             continue;
+         }
+@@ -84,7 +89,10 @@ Graph_SP dialect::buildGraphFromTglf(istream &in) {
+         switch (state) {
+         case 0:
+             // NODES
+-            COLA_ASSERT(iss >> extId >> cx >> cy >> w >> h);
++            if (!(iss >> extId >> cx >> cy >> w >> h)) {
++                COLA_ASSERT(false);
++                continue;
++            }
+             COLA_ASSERT(w > 0);
+             COLA_ASSERT(h > 0);
+             node = Node::allocate();
+@@ -96,7 +104,10 @@ Graph_SP dialect::buildGraphFromTglf(istream &in) {
+             break;
+         case 1:
+             // LINKS
+-            COLA_ASSERT(iss >> i1 >> i2);
++            if (!(iss >> i1 >> i2)) {
++                COLA_ASSERT(false);
++                continue;
++            }
+             edge = Edge::allocate(nodesByExternalId[i1], nodesByExternalId[i2]);
+             while (iss >> cx >> cy) {
+                 edge->addRoutePoint(cx, cy);
+@@ -105,7 +116,10 @@ Graph_SP dialect::buildGraphFromTglf(istream &in) {
+             break;
+         case 2:
+             // SEPCOS
+-            COLA_ASSERT(iss >> i1 >> i2 >> gtc >> dir >> rel1 >> rel2 >> gap);
++            if (!(iss >> i1 >> i2 >> gtc >> dir >> rel1 >> rel2 >> gap)) {
++                COLA_ASSERT(false);
++                continue;
++            }
+             id_type j1 = nodesByExternalId[i1]->id(),
+                     j2 = nodesByExternalId[i2]->id();
+             GapType gt{};
+diff --git a/cola/libdialect/trees.cpp b/cola/libdialect/trees.cpp
+index efb067a..f2b5fbb 100644
+--- a/cola/libdialect/trees.cpp
++++ b/cola/libdialect/trees.cpp
+@@ -749,13 +749,19 @@ void Tree::addConstraints(Graph &G, bool alignRoot) {
+     // Prepare functions and constants based on our growth direction.
+     bool isVertical = Compass::isVerticalCard(m_growthDir);
+     // Function to compare Nodes by their transverse coordinate:
+-    std::function<bool(Node_SP, Node_SP)> transCoordCmp = isVertical ?
+-                [](const Node_SP &a, const Node_SP &b)->bool{ return a->getCentre().x < b->getCentre().x; } :
+-                [](const Node_SP &a, const Node_SP &b)->bool{ return a->getCentre().y < b->getCentre().y; } ;
++    std::function<bool(Node_SP, Node_SP)> transCoordCmp;
++    if (isVertical) {
++        transCoordCmp = [](const Node_SP &a, const Node_SP &b)->bool{ return a->getCentre().x < b->getCentre().x; };
++    } else {
++        transCoordCmp = [](const Node_SP &a, const Node_SP &b)->bool{ return a->getCentre().y < b->getCentre().y; };
++    }
+     // Funciton to compare Nodes by their axial dimension:
+-    std::function<bool(Node_SP, Node_SP)> axialMeasureCmp = isVertical ?
+-                [](const Node_SP &a, const Node_SP &b)->bool{ return a->getDimensions().second < b->getDimensions().second; } :
+-                [](const Node_SP &a, const Node_SP &b)->bool{ return a->getDimensions().first < b->getDimensions().first; } ;
++    std::function<bool(Node_SP, Node_SP)> axialMeasureCmp;
++    if (isVertical) {
++        axialMeasureCmp = [](const Node_SP &a, const Node_SP &b)->bool{ return a->getDimensions().second < b->getDimensions().second; };
++    } else {
++        axialMeasureCmp = [](const Node_SP &a, const Node_SP &b)->bool{ return a->getDimensions().first < b->getDimensions().first; };
++    }
+     // The direction in which to separate Nodes belonging to a common rank:
+     CardinalDir intraRankSepDir = isVertical ? CardinalDir::EAST : CardinalDir::SOUTH;
+     // The direction in which to separate Nodes belonging to neighbouring ranks:
+@@ -861,9 +867,12 @@ void Tree::addBufferNodesAndConstraints(Graph &G, NodesById &bufferNodes) {
+     // Pads on outsides of ranks:
+     bool isVertical = Compass::isVerticalCard(m_growthDir);
+     // Function to compare Nodes by their transverse coordinate:
+-    std::function<bool(Node_SP, Node_SP)> transCoordCmp = isVertical ?
+-                [](const Node_SP &a, const Node_SP &b)->bool{ return a->getCentre().x < b->getCentre().x; } :
+-                [](const Node_SP &a, const Node_SP &b)->bool{ return a->getCentre().y < b->getCentre().y; } ;
++    std::function<bool(Node_SP, Node_SP)> transCoordCmp;
++    if (isVertical) {
++        transCoordCmp = [](const Node_SP &a, const Node_SP &b)->bool{ return a->getCentre().x < b->getCentre().x; };
++    } else {
++        transCoordCmp = [](const Node_SP &a, const Node_SP &b)->bool{ return a->getCentre().y < b->getCentre().y; };
++    }
+     for (auto it = std::next(m_nodesByRank.begin()); it != m_nodesByRank.end(); ++it) {
+         Nodes rank = *it;
+         std::sort(rank.begin(), rank.end(), transCoordCmp);
 diff --git a/cola/libproject/project.cpp b/cola/libproject/project.cpp
 index dd638a3..e2611b0 100644
 --- a/cola/libproject/project.cpp
