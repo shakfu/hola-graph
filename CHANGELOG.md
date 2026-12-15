@@ -7,22 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- Make the adaptagrams compatibility patch build with MSVC: fix C++17
-  adapters in `libproject`, qualify `std::swap` calls in `constraints.cpp`,
-  avoid differently typed lambda ternary expressions in `trees.cpp`, and move
-  TGLF stream parsing out of `COLA_ASSERT` so Release builds parse files
-  correctly.
-- Link the MSVC `.lib` adaptagrams libraries and use `size_t` binding
-  signatures so the extension builds and runs with MSVC x64.
-- Make the compatibility patch build with MinGW UCRT64/GCC 16 by removing
-  `libdialect`'s own directory from the build include path, so its `io.h` no
-  longer shadows the UCRT system `<io.h>`; installed headers remain under
-  `include/libdialect`.
-- Update Windows documentation with MSVC x64 and MinGW UCRT64 source-build
-  guides, including UCRT64 runtime DLL setup. Windows wheels remain disabled.
-
 ## [0.1.5]
 
 ### Added
