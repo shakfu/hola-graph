@@ -108,7 +108,9 @@ class TestGraph:
         g = get_test_graph()
         svg = g.to_svg()
         assert isinstance(svg, str), "to_svg should return a string"
-        assert "<svg" in svg or "svg" in svg.lower(), "to_svg output should contain svg tag"
+        assert "<svg" in svg or "svg" in svg.lower(), (
+            "to_svg output should contain svg tag"
+        )
 
     def test_graph_is_tree(self):
         """Test tree detection."""
@@ -331,8 +333,12 @@ class TestOptions:
 
         opts = HolaOpts()
         # Verify default values exist
-        assert hasattr(opts, "preferConvexTrees"), "HolaOpts should have preferConvexTrees"
-        assert hasattr(opts, "nodePaddingScalar"), "HolaOpts should have nodePaddingScalar"
+        assert hasattr(opts, "preferConvexTrees"), (
+            "HolaOpts should have preferConvexTrees"
+        )
+        assert hasattr(opts, "nodePaddingScalar"), (
+            "HolaOpts should have nodePaddingScalar"
+        )
 
     def test_hola_opts_modification(self):
         """Test modifying HolaOpts."""
@@ -347,8 +353,12 @@ class TestOptions:
         from hola_graph._core import ColaOptions
 
         opts = ColaOptions()
-        assert hasattr(opts, "idealEdgeLength"), "ColaOptions should have idealEdgeLength"
-        assert hasattr(opts, "preventOverlaps"), "ColaOptions should have preventOverlaps"
+        assert hasattr(opts, "idealEdgeLength"), (
+            "ColaOptions should have idealEdgeLength"
+        )
+        assert hasattr(opts, "preventOverlaps"), (
+            "ColaOptions should have preventOverlaps"
+        )
 
     def test_do_hola_with_opts(self):
         """Test HOLA with custom options."""
@@ -587,7 +597,9 @@ class TestPythonicAPI:
         # Check that we got Node objects
         for node in nodes:
             assert hasattr(node, "id"), "each node should have id attribute"
-            assert hasattr(node, "get_dimensions"), "each node should have get_dimensions"
+            assert hasattr(node, "get_dimensions"), (
+                "each node should have get_dimensions"
+            )
 
     def test_graph_contains(self):
         """Test Graph.__contains__ method."""
@@ -686,7 +698,9 @@ class TestHolaGraphUtils:
 
         with pu.layout_context(g):
             n.set_centre(100.0, 100.0)
-            assert n.get_centre().x == 100.0, "position should be changed inside context"
+            assert n.get_centre().x == 100.0, (
+                "position should be changed inside context"
+            )
 
         # Position should be restored
         assert n.get_centre().x == original_x, "x should be restored after context"
@@ -825,8 +839,12 @@ class TestJSONImportExport:
         json_str = pu.to_json(g1)
         g2 = pu.from_json(json_str)
 
-        assert g2.get_num_nodes() == g1.get_num_nodes(), "node count should match after roundtrip"
-        assert g2.get_num_edges() == g1.get_num_edges(), "edge count should match after roundtrip"
+        assert g2.get_num_nodes() == g1.get_num_nodes(), (
+            "node count should match after roundtrip"
+        )
+        assert g2.get_num_edges() == g1.get_num_edges(), (
+            "edge count should match after roundtrip"
+        )
 
     def test_save_and_load_json(self):
         """Test save_json and load_json functions."""
@@ -878,8 +896,12 @@ class TestInputValidation:
         result3 = pu.validate_dimensions(1000.0, 1000.0)
         # validate_dimensions returns None on success
         assert result1 is None, "validate_dimensions should return None for valid input"
-        assert result2 is None, "validate_dimensions should accept small positive values"
-        assert result3 is None, "validate_dimensions should accept large positive values"
+        assert result2 is None, (
+            "validate_dimensions should accept small positive values"
+        )
+        assert result3 is None, (
+            "validate_dimensions should accept large positive values"
+        )
 
     def test_validate_dimensions_zero_width(self):
         """Test validate_dimensions rejects zero width."""
@@ -1046,7 +1068,9 @@ class TestMatplotlibVisualization:
 
         assert hasattr(pu, "plot_graph"), "utils should have plot_graph function"
         assert hasattr(pu, "save_plot"), "utils should have save_plot function"
-        assert hasattr(pu, "plot_comparison"), "utils should have plot_comparison function"
+        assert hasattr(pu, "plot_comparison"), (
+            "utils should have plot_comparison function"
+        )
 
     def test_plot_graph_basic(self):
         """Test basic plot_graph functionality."""
@@ -1234,7 +1258,47 @@ class TestRouteAndDisconnect:
 
         assert g.disconnect(a, b) is True
         assert g.num_edges == 1
-        remaining = [
-            edge.get_end_ids() for edge in g._graph.get_edge_lookup().values()
-        ]
+        remaining = [edge.get_end_ids() for edge in g._graph.get_edge_lookup().values()]
         assert remaining == [(b.id, a.id)]
+
+
+# =============================================================================
+# Repeated Layout Regression Tests
+# =============================================================================
+
+# A second layout() on a graph with an antiparallel pair (A->B, B->A) kills
+# the interpreter: abort at libdialect routing.cpp:306, or segfault if an
+# edge was removed in between. Run in a subprocess so pytest survives.
+_RELAYOUT_SCRIPT = """
+import sys
+from hola_graph import HolaGraph
+g = HolaGraph()
+for label in "ABC":
+    g.add_node(30, 20, label=label)
+g.connect("A", "B")
+g.connect("B", "A")
+g.connect("B", "C")
+g.layout()
+if sys.argv[1] == "disconnect":
+    g.disconnect("B", "C")
+g.layout()
+"""
+
+
+class TestRepeatedLayout:
+    """Regression tests for calling layout() more than once."""
+
+    @pytest.mark.xfail(
+        strict=True, reason="second layout() crashes on antiparallel edges"
+    )
+    @pytest.mark.parametrize("mode", ["plain", "disconnect"])
+    def test_relayout_with_antiparallel_edges(self, mode):
+        import subprocess
+
+        result = subprocess.run(
+            [sys.executable, "-c", _RELAYOUT_SCRIPT, mode],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        assert result.returncode == 0, result.stderr

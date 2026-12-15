@@ -344,7 +344,9 @@ class TestNetworkXExamples:
         nx_graph = graph_func(nx)
         pos = pu.layout_networkx(nx_graph, node_width=25, node_height=25)
 
-        assert len(pos) == nx_graph.number_of_nodes(), f"{graph_type}: positions for all nodes"
+        assert len(pos) == nx_graph.number_of_nodes(), (
+            f"{graph_type}: positions for all nodes"
+        )
         for node_id, coords in pos.items():
             assert len(coords) == 2, f"{graph_type}: node {node_id} should have (x, y)"
 
