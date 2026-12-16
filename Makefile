@@ -1,4 +1,4 @@
-.PHONY: build rebuild test clean swig-python lint format help typecheck check \
+.PHONY: build rebuild test clean swig-python lint format help typecheck check qa \
 		dist check-dist publish publish-test
 
 build:
@@ -23,6 +23,8 @@ typecheck:
 	@uv run mypy src/
 
 check: lint format typecheck test
+
+qa: check
 
 swig-python:
 	@if [ ! -d "build/adaptagrams" ]; then bash scripts/setup.sh; fi

@@ -236,9 +236,9 @@ node.size                           # (width, height) tuple
 #### HolaEdge Attributes
 
 ```python
-edge.id                             # Unique edge ID
-edge.source                         # Source node ID
-edge.target                         # Target node ID
+edge.id                             # C++ edge ID (unique per process)
+edge.source                         # Source HolaNode
+edge.target                         # Target HolaNode
 ```
 
 ### Low-Level API (hola_graph._core)

@@ -46,7 +46,8 @@ class HolaEdge:
     Attributes:
         source: The source node.
         target: The target node.
-        id: The internal edge ID.
+        id: The C++ edge ID. Unique within the process and stable across
+            layouts; not preserved through TGLF or JSON.
     """
 
     source: HolaNode
@@ -452,57 +453,17 @@ class HolaGraph:
 
     @property
     def edges(self) -> list[HolaEdge]:
-        """List of all edges in the graph.
-
-        Note: Parses TGLF output since edge iteration isn't directly exposed.
-        """
+        """List of all edges in the graph, one per C++ edge, in ID order."""
         edges = []
-        seen_edges: set[tuple[int, int]] = set()
-        tglf = self._graph.to_tglf()
-
-        # Parse edges from TGLF
-        # Format: nodes section, then # separator, then edges section, then # separator, then constraints
-        lines = tglf.split("\n")
-        in_edges = False
-        edge_id = 0
-
-        for line in lines:
-            line = line.strip()
-
-            # First # starts edge section
-            if line == "#" and not in_edges:
-                in_edges = True
-                continue
-
-            # Second # ends edge section (starts constraints)
-            if line == "#" and in_edges:
-                break
-
-            if in_edges and line:
-                parts = line.split()
-                if len(parts) >= 2:
-                    try:
-                        src_id = int(parts[0])
-                        tgt_id = int(parts[1])
-                        edge_key = (min(src_id, tgt_id), max(src_id, tgt_id))
-
-                        if edge_key not in seen_edges:
-                            if (
-                                src_id in self._nodes_by_id
-                                and tgt_id in self._nodes_by_id
-                            ):
-                                edges.append(
-                                    HolaEdge(
-                                        source=self._nodes_by_id[src_id],
-                                        target=self._nodes_by_id[tgt_id],
-                                        id=edge_id,
-                                    )
-                                )
-                                seen_edges.add(edge_key)
-                                edge_id += 1
-                    except ValueError:
-                        continue
-
+        for edge in self._graph.get_edge_lookup().values():
+            src_id, tgt_id = edge.get_end_ids()
+            edges.append(
+                HolaEdge(
+                    source=self._nodes_by_id[src_id],
+                    target=self._nodes_by_id[tgt_id],
+                    id=edge.id(),
+                )
+            )
         return edges
 
     # -------------------------------------------------------------------------

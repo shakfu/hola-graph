@@ -15,6 +15,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Low-level bindings for `RouterFlag`, `Graph.get_edge_lookup()` and edge
   endpoint queries (`get_source_end`, `get_target_end`, `get_end_ids`).
 
+### Changed
+
+- **Breaking:** `HolaGraph.edges` lists one `HolaEdge` per C++ edge, and
+  `HolaEdge.id` is the C++ edge ID. Previously `edges` merged A->B and B->A
+  into one entry, so `len(g.edges)` could be less than `num_edges`, and `id`
+  was a 0-based position in the list. IDs are now unique within the process
+  and stable across `layout()`, but not contiguous and not preserved through
+  TGLF or JSON. Chose the C++ ID over a Python-side ID because `HolaNode.id`
+  already uses the C++ ID, and `get_edge_lookup()` accepts it directly.
+
 ### Fixed
 
 - Use `size_t` in the libavoid polygon, point, box and tree bindings to match

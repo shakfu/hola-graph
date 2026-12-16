@@ -1366,6 +1366,49 @@ class TestRepeatableLayout:
         )
 
 
+class TestEdges:
+    """HolaGraph.edges lists every C++ edge under its C++ ID."""
+
+    def test_antiparallel_and_parallel_edges_listed(self):
+        from hola_graph import HolaGraph
+
+        g = HolaGraph()
+        a = g.add_node(30, 20, label="A")
+        b = g.add_node(30, 20, label="B")
+        g.connect(a, b)
+        g.connect(b, a)
+        g.connect(a, b)
+
+        ends = sorted((e.source.label, e.target.label) for e in g.edges)
+        assert ends == [("A", "B"), ("A", "B"), ("B", "A")]
+        assert len(g.edges) == g.num_edges
+        assert len({e.id for e in g.edges}) == 3
+
+    def test_id_maps_to_cpp_edge(self):
+        from hola_graph import HolaGraph
+
+        g = HolaGraph()
+        a = g.add_node(30, 20, label="A")
+        b = g.add_node(30, 20, label="B")
+        g.connect(a, b)
+
+        (edge,) = g.edges
+        lookup = g._graph.get_edge_lookup()
+        assert lookup[edge.id].get_end_ids() == (a.id, b.id)
+
+    def test_ids_stable_across_layouts(self):
+        path = os.path.join(PARENT_DIR, "test_graph.tglf")
+        _run_layout_script(
+            f"g = HolaGraph.from_tglf({path!r})\n"
+            "before = [(e.id, e.source.id, e.target.id) for e in g.edges]\n"
+            "assert len(before) == g.num_edges\n"
+            "g.layout()\n"
+            "g.layout()\n"
+            "after = [(e.id, e.source.id, e.target.id) for e in g.edges]\n"
+            "assert after == before, (before, after)\n"
+        )
+
+
 class TestCyclicLayout:
     """Regression tests for layout() on graphs with a cycle."""
 
