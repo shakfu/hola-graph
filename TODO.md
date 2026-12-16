@@ -3,13 +3,15 @@
 ## High Priority
 
 - [ ] Incremental layout support (LayoutSession class for interactive editing)
-- [ ] Fix first layout of a cyclic graph whose nodes all share one position:
-  it aborts in `faces.cpp:185` (`identifyExternalFace`, `u != nullptr`).
-  With distinct start positions it works. New nodes default to the same
-  position, so a fresh graph containing a cycle crashes.
+- [ ] Lay out disconnected graphs per component. Awaiting the PR #6 author's
+  follow-up; see `docs/dev/disconnected-graphs.md`.
+- [ ] `trees.cpp:306` seeds a maximum with `numeric_limits<double>::min()`.
+  It cannot crash, but tree roots cannot be placed below about 0.
+  Patching it may change layout output.
 
 ## Completed
 
+- [x] Fix cyclic-graph abort in `faces.cpp` (patch 0002)
 - [x] Fix node degree after layout (`restoreNodeEdges` in `_core.cpp`)
 - [x] Add CI/CD pipeline (GitHub Actions for build/test on multiple platforms)
 - [x] Add `__iter__` for Graph (yield nodes/edges for Pythonic iteration)

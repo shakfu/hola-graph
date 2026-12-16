@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   dangling edges, and a second `layout()` crashed on graphs with trees. The
   binding now re-adds the missing edges after `doHOLA`. Patching the copy
   constructor upstream would change sharing that peeling code relies on.
+- `layout()` no longer aborts in `faces.cpp` on graphs with a cycle when no
+  node has a positive x-coordinate, including the default `(0, 0)` start.
+  `identifyExternalFace` seeded its maximum with
+  `std::numeric_limits<double>::min()`, the smallest positive double, so no
+  node qualified. Fixed by `scripts/patches/0002-faces-external-face-lowest.patch`.
 
 ## [0.1.5]
 
