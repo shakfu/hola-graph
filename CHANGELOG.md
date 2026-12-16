@@ -19,6 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Use `size_t` in the libavoid polygon, point, box and tree bindings to match
   the current adaptagrams headers.
+- `do_hola` no longer leaves nodes without their tree edges. libdialect's
+  `doHOLA` peels a shallow copy of the graph that shares its `Node`s, so
+  peeling removed tree edges from the caller's nodes. After a layout, `degree`
+  was wrong, `disconnect()` wrapped the degree counter, `remove_node()` left
+  dangling edges, and a second `layout()` crashed on graphs with trees. The
+  binding now re-adds the missing edges after `doHOLA`. Patching the copy
+  constructor upstream would change sharing that peeling code relies on.
 
 ## [0.1.5]
 

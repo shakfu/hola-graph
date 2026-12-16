@@ -3,9 +3,14 @@
 ## High Priority
 
 - [ ] Incremental layout support (LayoutSession class for interactive editing)
+- [ ] Fix first layout of a cyclic graph whose nodes all share one position:
+  it aborts in `faces.cpp:185` (`identifyExternalFace`, `u != nullptr`).
+  With distinct start positions it works. New nodes default to the same
+  position, so a fresh graph containing a cycle crashes.
 
 ## Completed
 
+- [x] Fix node degree after layout (`restoreNodeEdges` in `_core.cpp`)
 - [x] Add CI/CD pipeline (GitHub Actions for build/test on multiple platforms)
 - [x] Add `__iter__` for Graph (yield nodes/edges for Pythonic iteration)
 - [x] Create Python wrapper layer (`src/hola_graph/api.py` with enhanced API)

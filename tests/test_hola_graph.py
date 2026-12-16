@@ -1291,10 +1291,6 @@ def _run_layout_script(body: str) -> None:
 class TestRepeatedLayout:
     """Regression tests for calling layout() more than once."""
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="second layout() aborts on a tree (routing.cpp:306)",
-    )
     def test_relayout_tree_with_antiparallel_edges(self):
         _run_layout_script(
             'g.connect("A", "B")\n'
@@ -1303,6 +1299,53 @@ class TestRepeatedLayout:
             'g.connect("C", "D")\n'
             "g.layout()\n"
             "g.layout()\n"
+        )
+
+    def test_degree_preserved_after_layout(self):
+        _run_layout_script(
+            'g.connect("A", "B")\n'
+            'g.connect("B", "C")\n'
+            'g.connect("C", "D")\n'
+            "g.layout()\n"
+            "degrees = {n.label: n.degree for n in g.nodes}\n"
+            'assert degrees == {"A": 1, "B": 2, "C": 2, "D": 1}, degrees\n'
+        )
+
+    def test_disconnect_after_layout(self):
+        _run_layout_script(
+            'g.connect("A", "B")\n'
+            'g.connect("B", "C")\n'
+            'g.connect("B", "A")\n'
+            'g.connect("C", "D")\n'
+            "g.layout()\n"
+            'g.disconnect("B", "A")\n'
+            "degrees = {n.label: n.degree for n in g.nodes}\n"
+            'assert degrees == {"A": 1, "B": 2, "C": 2, "D": 1}, degrees\n'
+            "assert g.max_degree == 2, g.max_degree\n"
+            "g.layout()\n"
+        )
+
+    def test_remove_node_after_layout(self):
+        _run_layout_script(
+            'g.connect("A", "B")\n'
+            'g.connect("B", "C")\n'
+            'g.connect("C", "D")\n'
+            "g.layout()\n"
+            'g.remove_node("D")\n'
+            "assert g.num_edges == 2, g.num_edges\n"
+            "g.layout()\n"
+        )
+
+    def test_add_node_after_layout(self):
+        _run_layout_script(
+            'g.connect("A", "B")\n'
+            'g.connect("B", "C")\n'
+            'g.connect("C", "D")\n'
+            "g.layout()\n"
+            'g.add_node(30, 20, label="E")\n'
+            'g.connect("D", "E")\n'
+            "g.layout()\n"
+            'assert g["D"].degree == 2\n'
         )
 
 

@@ -32,6 +32,18 @@ using namespace py::literals;
 template <typename... Args>
 using overload_cast_ = py::detail::overload_cast_impl<Args...>;
 
+// doHOLA peels a copy of g that shares g's Nodes, which severs tree edges from
+// those Nodes' own lookups. Re-add each Edge of g that an endpoint no longer lists.
+static void restoreNodeEdges(Graph &g) {
+    for (const auto &p : g.getEdgeLookup()) {
+        const Edge_SP &e = p.second;
+        for (const Node_SP &n : {e->getSourceEnd(), e->getTargetEnd()}) {
+            const EdgesById &lookup = n->getEdgeLookup();
+            if (lookup.find(e->id()) == lookup.end()) n->addEdge(e);
+        }
+    }
+}
+
 
 PYBIND11_MODULE(_core, m)
 {
@@ -56,9 +68,9 @@ PYBIND11_MODULE(_core, m)
 
     m.def("graph_from_tglf_file", &buildGraphFromTglfFile, "build graph from .tglf file");
 
-    m.def("do_hola", [](dialect::Graph &g, const HolaOpts &h) { doHOLA(g, h); }, "layout a graph with options");
-    m.def("do_hola", static_cast<void (*)(dialect::Graph &g, const HolaOpts &h, Logger *l)>(&doHOLA), "layout a graph with options");
-    m.def("do_hola", static_cast<void (*)(dialect::Graph &g)>(&doHOLA), "layout a graph");
+    m.def("do_hola", [](dialect::Graph &g, const HolaOpts &h) { doHOLA(g, h); restoreNodeEdges(g); }, "layout a graph with options");
+    m.def("do_hola", [](dialect::Graph &g, const HolaOpts &h, Logger *l) { doHOLA(g, h, l); restoreNodeEdges(g); }, "layout a graph with options");
+    m.def("do_hola", [](dialect::Graph &g) { doHOLA(g); restoreNodeEdges(g); }, "layout a graph");
 
     py::class_<Graph, Graph_SP>(m, "Graph", "The Graph class represents graphs consisting of nodes and edges.")
         .def(py::init([]() { return new Graph(); }))
