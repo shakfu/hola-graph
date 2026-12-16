@@ -369,7 +369,7 @@ class TestNetworkXExamples:
         ]
 
         fig, axes = plt.subplots(1, 2, figsize=(10, 5))
-        for ax, (name, nx_graph) in zip(axes, graphs):
+        for ax, (name, nx_graph) in zip(axes, graphs, strict=True):
             pos = pu.layout_networkx(nx_graph, node_width=25, node_height=25)
             ax.set_title(f"{name} - HOLA")
             nx.draw(nx_graph, pos=pos, ax=ax, node_color="lightskyblue")

@@ -10,7 +10,7 @@ the tested workflows.
 ### MSVC x64
 
 - Visual Studio Build Tools 2022 or 2026 with the C++ workload (MSVC).
-- Python 3.9+ built with MSVC (for example, a conda environment).
+- Python 3.10+ built with MSVC (for example, a conda environment).
 - Git.
 - CMake and Ninja, included with the Visual Studio Build Tools.
 
@@ -23,7 +23,7 @@ and activate the Python environment before building.
   - `mingw-w64-ucrt-x86_64-gcc`
   - `mingw-w64-ucrt-x86_64-cmake`
   - `mingw-w64-ucrt-x86_64-ninja`
-- A standard Windows Python 3.9+ environment (for example, conda).
+- A standard Windows Python 3.10+ environment (for example, conda).
 - Git.
 
 Put `C:\msys64\ucrt64\bin` first on `PATH` before running CMake or pip so

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** requires Python 3.10 or later. Python 3.9 is end of life.
+- Adds Python 3.15 wheels and CI. Wheels build with cibuildwheel 4.4, which
+  builds `cp315` by default, and require `pybind11>=3.1`, the first release
+  that tests 3.15.
+
 ## [0.2.0]
 
 ### Added

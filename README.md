@@ -17,7 +17,7 @@ Based on the research paper: [HOLA: Human-like Orthogonal Network Layout](https:
 
 ## Installation
 
-Note that currently wheels are only available for linux and macos for python versions 3.9-3.14:
+Note that currently wheels are only available for linux and macos for python versions 3.10-3.15:
 
 ```sh
 pip install hola-graph
@@ -33,7 +33,7 @@ uv add hola-graph
 
 Requirements:
 
-- Python 3.9+
+- Python 3.10+
 - C++14 compatible compiler
 - CMake 3.18+
 
