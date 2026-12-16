@@ -44,6 +44,31 @@ static void restoreNodeEdges(Graph &g) {
     }
 }
 
+// doHOLA assumes a connected graph. Lay out each component on its own, then
+// place them left to right. See docs/dev/disconnected-graphs.md.
+static void doHOLAByComponent(Graph &g, const HolaOpts &opts, Logger *logger = nullptr) {
+    std::vector<Graph_SP> comps = g.getConnComps();
+    if (comps.size() <= 1) {
+        doHOLA(g, opts, logger);
+        restoreNodeEdges(g);
+        return;
+    }
+    double gap = g.getIEL();
+    double x = 0;
+    g.clearAllConstraints();
+    for (Graph_SP &c : comps) {
+        if (c->getNumEdges() > 0) {
+            doHOLA(*c, opts, logger);
+            restoreNodeEdges(*c);
+            c->setCorrespondingConstraints(g);
+        }
+        BoundingBox b = c->getBoundingBox();
+        c->translate(x - b.x, -b.y);
+        x += b.w() + gap;
+    }
+    g.getSepMatrix().setExtraBdryGap(gap / 2.0);
+}
+
 
 PYBIND11_MODULE(_core, m)
 {
@@ -68,9 +93,9 @@ PYBIND11_MODULE(_core, m)
 
     m.def("graph_from_tglf_file", &buildGraphFromTglfFile, "build graph from .tglf file");
 
-    m.def("do_hola", [](dialect::Graph &g, const HolaOpts &h) { doHOLA(g, h); restoreNodeEdges(g); }, "layout a graph with options");
-    m.def("do_hola", [](dialect::Graph &g, const HolaOpts &h, Logger *l) { doHOLA(g, h, l); restoreNodeEdges(g); }, "layout a graph with options");
-    m.def("do_hola", [](dialect::Graph &g) { doHOLA(g); restoreNodeEdges(g); }, "layout a graph");
+    m.def("do_hola", [](dialect::Graph &g, const HolaOpts &h) { doHOLAByComponent(g, h); }, "layout a graph with options");
+    m.def("do_hola", [](dialect::Graph &g, const HolaOpts &h, Logger *l) { doHOLAByComponent(g, h, l); }, "layout a graph with options");
+    m.def("do_hola", [](dialect::Graph &g) { doHOLAByComponent(g, HolaOpts()); }, "layout a graph");
 
     py::class_<Graph, Graph_SP>(m, "Graph", "The Graph class represents graphs consisting of nodes and edges.")
         .def(py::init([]() { return new Graph(); }))

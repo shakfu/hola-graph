@@ -31,6 +31,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `identifyExternalFace` seeded its maximum with
   `std::numeric_limits<double>::min()`, the smallest positive double, so no
   node qualified. Fixed by `scripts/patches/0002-faces-external-face-lowest.patch`.
+- `layout()` no longer fails on a graph with more than one connected
+  component, such as one split by `disconnect()` or `remove_node()`. `doHOLA`
+  assumes a connected graph: on Linux and macOS it raised `map::at` or aborted,
+  and under MSVC it ran until killed. `do_hola` now lays out each component
+  separately and places them left to right, one ideal edge length apart.
+  Connected graphs still go through a single `doHOLA` call, so their layouts
+  do not change.
 
 ## [0.1.5]
 

@@ -1378,7 +1378,39 @@ class TestCyclicLayout:
 class TestDisconnectedLayout:
     """Regression tests for layout() on graphs with more than one component."""
 
-    @pytest.mark.xfail(strict=True, reason="layout() crashes on a disconnected graph")
+    # Checks node degrees, node overlap, edge routes and copied constraints.
+    _CHECKS = (
+        "degrees = {n.label: n.degree for n in g.nodes}\n"
+        "assert degrees == expected, degrees\n"
+        "boxes = {n.id: n.bounds for n in g.nodes}\n"
+        "ids = sorted(boxes)\n"
+        "for i in ids:\n"
+        "    for j in ids:\n"
+        "        if i < j:\n"
+        "            a, b = boxes[i], boxes[j]\n"
+        "            apart = a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]\n"
+        "            assert apart, (i, j, a, b)\n"
+        "_, edge_sec, cons_sec = g._graph.to_tglf().split('#')[:3]\n"
+        "def inside(box, x, y):\n"
+        "    return box[0] <= x <= box[2] and box[1] <= y <= box[3]\n"
+        "for line in edge_sec.split(chr(10)):\n"
+        "    f = line.split()\n"
+        "    if not f:\n"
+        "        continue\n"
+        "    s, t, pts = int(f[0]), int(f[1]), [float(v) for v in f[2:]]\n"
+        "    assert inside(boxes[s], pts[0], pts[1]), (line, boxes[s])\n"
+        "    assert inside(boxes[t], pts[-2], pts[-1]), (line, boxes[t])\n"
+        "assert cons_sec.strip(), 'constraints not copied back'\n"
+    )
+
+    @staticmethod
+    def _expected(edges):
+        degrees = dict.fromkeys("ABCD", 0)
+        for s, t in edges:
+            degrees[s] += 1
+            degrees[t] += 1
+        return f"expected = {degrees!r}\n"
+
     @pytest.mark.parametrize(
         "edges",
         [
@@ -1388,6 +1420,37 @@ class TestDisconnectedLayout:
         ],
         ids=["isolated_node", "two_components", "isolated_antiparallel"],
     )
-    def test_first_layout_disconnected(self, edges):
+    def test_layout_disconnected_twice(self, edges):
         body = "".join(f"g.connect({s!r}, {t!r})\n" for s, t in edges)
-        _run_layout_script(body + "g.layout()\n")
+        _run_layout_script(
+            body
+            + self._expected(edges)
+            + "g.layout()\n"
+            + self._CHECKS
+            + "g.layout()\n"
+            + self._CHECKS
+            + "g.destress()\n"
+        )
+
+    def test_layout_after_disconnect_splits_graph(self):
+        _run_layout_script(
+            'g.connect("A", "B")\n'
+            'g.connect("B", "C")\n'
+            'g.connect("C", "D")\n'
+            "g.layout()\n"
+            'g.disconnect("B", "C")\n'
+            + self._expected([("A", "B"), ("C", "D")])
+            + "g.layout()\n"
+            + self._CHECKS
+        )
+
+    def test_layout_after_remove_node_splits_graph(self):
+        _run_layout_script(
+            'g.connect("A", "B")\n'
+            'g.connect("B", "C")\n'
+            'g.connect("C", "D")\n'
+            "g.layout()\n"
+            'g.remove_node("B")\n'
+            "expected = {'A': 0, 'C': 1, 'D': 1}\n"
+            "g.layout()\n" + self._CHECKS
+        )

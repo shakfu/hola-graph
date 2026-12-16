@@ -1,11 +1,10 @@
 # Disconnected graphs
 
-Status: open. The PR #6 author has a fix prepared (`5c3bf4a`, "lay out
-disconnected graphs per connected component"). This note records our own
-analysis, so that fix can be reviewed against it.
+Status: fixed by `doHOLAByComponent` in `src/hola_graph/_core.cpp`. It
+follows the Solution below, with the differences listed under Implementation.
+PR #6's `5c3bf4a` was not used.
 
-Regression tests: `TestDisconnectedLayout` in `tests/test_hola_graph.py`,
-marked `xfail(strict=True)`.
+Regression tests: `TestDisconnectedLayout` in `tests/test_hola_graph.py`.
 
 ## Failure
 
@@ -29,6 +28,11 @@ The error depends on the graph:
 | A-B-C, D isolated | `IndexError: map::at` |
 | A-B and C-D | `IndexError: map::at` |
 | A<->B plus B-C, D isolated | abort, `routing.cpp:306` (`edgeLookup.size() > 1`) |
+
+Under MSVC, A-B and C-D did not raise. The child process ran until the
+test's 60 s timeout killed it. On `windows-latest` with Python 3.9 this took
+down the runner (CI run 49734526781). The cause of the MSVC difference was not
+traced.
 
 This matters for incremental editing: `disconnect()` or `remove_node()` can
 split a graph, and the next `layout()` then crashes.
@@ -89,6 +93,20 @@ Requirements:
   such as `destress()` would then ignore them.
 - A connected graph must keep going through plain `doHOLA(g)`, so its
   layout output does not change.
+
+## Implementation
+
+Differences from the sketch:
+
+- `g.clearAllConstraints()` runs once before the components are laid out.
+  `doHOLA` clears `G` before it copies constraints in, so the wrapper does the
+  same for `g`.
+- Constraints are copied only from components with edges.
+- `restoreNodeEdges` runs on each component after its `doHOLA`.
+- `g`'s `SepMatrix` gets `setExtraBdryGap(IEL/2)`, as `doHOLA` sets on `G`.
+
+Each component computes its own IEL (ideal edge length) inside `doHOLA`. With
+mixed node sizes, components can therefore use different edge lengths.
 
 ## Prototype results
 
