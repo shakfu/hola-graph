@@ -1349,6 +1349,23 @@ class TestRepeatedLayout:
         )
 
 
+class TestRepeatableLayout:
+    """Regression test for calling layout() more than once on a larger graph."""
+
+    def test_layout_twice_preserves_nontrivial_graph(self):
+        path = os.path.join(PARENT_DIR, "test_graph.tglf")
+        _run_layout_script(
+            f"g = HolaGraph.from_tglf({path!r})\n"
+            "before_nodes = g.num_nodes\n"
+            "before_edges = g.num_edges\n"
+            "g.layout()\n"
+            "g.layout()\n"
+            "assert g.num_nodes == before_nodes\n"
+            "assert g.num_edges == before_edges\n"
+            "assert sum(n.degree for n in g.nodes) == 2 * g.num_edges\n"
+        )
+
+
 class TestCyclicLayout:
     """Regression tests for layout() on graphs with a cycle."""
 
