@@ -1,6 +1,6 @@
 [project]
 name = "hola-graph"
-version = "0.1.5"
+version = "0.2.0"
 description = "A pybind11 wrapper to adaptagrams HOLA: Human-like Orthogonal Layout Algorithm."
 readme = "README.md"
 authors = [
