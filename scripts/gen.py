@@ -2,7 +2,6 @@
 
 import os
 import sys
-from typing import Optional
 
 try:
     import litgen
@@ -19,7 +18,7 @@ class Generator:
         name: str,
         output_dir: str,
         headers: list[str],
-        options: Optional[litgen.LitgenOptions] = None,
+        options: litgen.LitgenOptions | None = None,
     ):
         self.name = name
         self.headers = headers
