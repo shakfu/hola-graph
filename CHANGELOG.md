@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `LayoutSession` for position-preserving incremental editing: the first
+  `layout()` runs full HOLA (unless constructed with `has_layout=True`), later
+  calls place new nodes next to their neighbours and re-route edges with
+  libavoid, and `relayout()` runs full HOLA again. Incremental routing supports
+  `orthogonal=True/False`.
+
 ### Changed
 
 - **Breaking:** requires Python 3.10 or later. Python 3.9 is end of life.

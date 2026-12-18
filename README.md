@@ -7,6 +7,7 @@ Based on the research paper: [HOLA: Human-like Orthogonal Network Layout](https:
 ## Features
 
 - **HOLA Layout Algorithm**: Produces human-like orthogonal graph layouts
+- **Incremental Editing**: `LayoutSession` keeps existing positions stable across edits
 - **High-Level API**: `HolaGraph`, `HolaNode`, `HolaEdge` classes with Pythonic interface
 - **Low-Level Bindings**: Direct access to C++ classes via `hola_graph._core`
 - **File I/O**: Load/save graphs in TGLF format, export to SVG and JSON
@@ -137,6 +138,50 @@ with open("graph.svg", "w") as f:
     f.write(g.to_svg())
 ```
 
+### Incremental Editing
+
+`LayoutSession` is a stateful editor. The first `layout()` runs full HOLA by
+default; later calls keep existing positions, place new nodes near their
+neighbours, and re-route edges. Use `relayout()` to run full HOLA again.
+
+```python
+from hola_graph import LayoutSession
+
+session = LayoutSession()
+a = session.add_node(30, 20, label="A")
+b = session.add_node(30, 20, label="B")
+c = session.add_node(30, 20, label="C")
+session.connect(a, b)
+session.connect(b, c)
+session.layout()                  # full HOLA
+
+d = session.add_node(30, 20, label="D", near=b)
+session.connect(b, d)
+session.layout()                  # incremental: existing nodes keep positions
+session.disconnect(a, b)
+session.remove_node(c)
+session.layout()                  # incremental routing on the edited graph
+
+session.relayout()                # optional: full HOLA again
+session.to_svg("edited.svg")
+```
+
+For a graph that already has a layout, pass `has_layout=True` so the first call
+is incremental; otherwise the explicit default `has_layout=False` runs HOLA:
+
+```python
+session = LayoutSession(existing_graph, has_layout=True)
+```
+
+`LayoutSession(..., orthogonal=False)` selects polyline routing for incremental
+updates. Incremental layout is not a partial HOLA pass: new-node placement is a
+local heuristic (it expands offsets when all candidates overlap, but does not
+optimize the global layout), and existing nodes are not re-optimized. Each
+incremental `layout()` re-routes edges when `auto_route` is enabled, including
+after direct `node.position` changes, and an edgeless first layout keeps
+`has_layout` false until HOLA runs on a graph with edges. Node and edge IDs
+remain stable across edits and layouts.
+
 ### NetworkX Integration
 
 ```python
@@ -193,6 +238,7 @@ g = pu.load_json("graph.json")
 | `HolaGraph` | Main graph class with Pythonic interface |
 | `HolaNode` | Node with position, size, and label properties |
 | `HolaEdge` | Frozen dataclass representing an edge |
+| `LayoutSession` | Stateful editor with position-preserving incremental layout |
 
 #### HolaGraph Methods
 
@@ -220,6 +266,25 @@ tglf_str = g.to_tglf()              # Get TGLF as string
 g.nodes                             # List of HolaNode objects
 g.edges                             # List of HolaEdge objects
 len(g)                              # Number of nodes
+```
+
+#### LayoutSession Methods
+
+```python
+s = LayoutSession()                 # Or LayoutSession(graph)
+s = LayoutSession(graph, has_layout=True)  # Preserve an existing layout
+
+node = s.add_node(w, h, label="A", near=other)  # near= is a placement hint
+s.connect(node1, node2)
+s.disconnect(node1, node2)          # Returns True if an edge was removed
+s.remove_node(node)                 # Removes incident edges too
+
+s.layout()                          # Full on first call, incremental afterwards
+s.layout(full=True)                 # Force a full HOLA layout
+s.relayout()                        # Full HOLA on the current graph
+s.positions                         # {label: (x, y)}
+s.dirty / s.has_layout
+s.to_svg(path) / s.to_tglf(path)
 ```
 
 #### HolaNode Properties

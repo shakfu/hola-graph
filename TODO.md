@@ -2,13 +2,13 @@
 
 ## High Priority
 
-- [ ] Incremental layout support (LayoutSession class for interactive editing)
 - [ ] `trees.cpp:306` seeds a maximum with `numeric_limits<double>::min()`.
   It cannot crash, but tree roots cannot be placed below about 0.
   Patching it may change layout output.
 
 ## Completed
 
+- [x] Incremental layout support (`LayoutSession` for interactive editing)
 - [x] Lay out disconnected graphs per component (`doHOLAByComponent` in `_core.cpp`)
 - [x] Fix cyclic-graph abort in `faces.cpp` (patch 0002)
 - [x] Fix node degree after layout (`restoreNodeEdges` in `_core.cpp`)

@@ -22,9 +22,11 @@ For utility functions, use:
 """
 
 from hola_graph.api import HolaEdge, HolaGraph, HolaNode
+from hola_graph.session import LayoutSession
 
 __all__ = [
     "HolaEdge",
     "HolaGraph",
     "HolaNode",
+    "LayoutSession",
 ]
