@@ -1,13 +1,14 @@
 [project]
 name = "hola-graph"
-version = "0.2.0"
+version = "0.3.0"
 description = "A pybind11 wrapper to adaptagrams HOLA: Human-like Orthogonal Layout Algorithm."
 readme = "README.md"
 authors = [
     { name = "Shakeeb Alireza", email = "me@example.org" }
 ]
 requires-python = ">=3.10"
-license = "MIT"
+license = "MIT AND LGPL-2.1-or-later AND BSD-3-Clause"
+license-files = ["LICENSE", "licenses/*"]
 keywords = ["graph", "layout", "hola", "orthogonal", "diagram", "visualization"]
 classifiers = [
     "Development Status :: 4 - Beta",

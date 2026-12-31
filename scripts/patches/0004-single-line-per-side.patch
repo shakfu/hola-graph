@@ -1,0 +1,36 @@
+--- a/cola/libdialect/hola.cpp
++++ b/cola/libdialect/hola.cpp
+@@ -114,8 +114,8 @@
+         );
+         // Route the edges.
+         RoutingAdapter ra(Avoid::OrthogonalRouting);
+-        ra.router.setRoutingOption(Avoid::nudgeOrthogonalSegmentsConnectedToShapes, true);
+-        ra.router.setRoutingOption(Avoid::nudgeSharedPathsWithCommonEndPoint, true);
++        ra.router.setRoutingOption(Avoid::nudgeOrthogonalSegmentsConnectedToShapes, !holaOpts.singleLinePerSide);
++        ra.router.setRoutingOption(Avoid::nudgeSharedPathsWithCommonEndPoint, !holaOpts.singleLinePerSide);
+         ra.router.setRoutingParameter(Avoid::idealNudgingDistance, holaOpts.routingAbs_nudgingDistance);
+         tree->addNetworkToRoutingAdapter(ra, holaOpts.wholeTreeRouting);
+         ra.route();
+@@ -414,8 +414,8 @@
+     }
+     // Set up a routing adapter.
+     RoutingAdapter ra(Avoid::OrthogonalRouting);
+-    ra.router.setRoutingOption(Avoid::nudgeOrthogonalSegmentsConnectedToShapes, true);
+-    ra.router.setRoutingOption(Avoid::nudgeSharedPathsWithCommonEndPoint, true);
++    ra.router.setRoutingOption(Avoid::nudgeOrthogonalSegmentsConnectedToShapes, !holaOpts.singleLinePerSide);
++    ra.router.setRoutingOption(Avoid::nudgeSharedPathsWithCommonEndPoint, !holaOpts.singleLinePerSide);
+     ra.router.setRoutingParameter(Avoid::crossingPenalty, 2*IEL);
+     ra.router.setRoutingParameter(Avoid::segmentPenalty, IEL/2.0);
+     ra.router.setRoutingParameter(Avoid::idealNudgingDistance, holaOpts.routingAbs_nudgingDistance);
+--- a/cola/libdialect/opts.h
++++ b/cola/libdialect/opts.h
+@@ -115,6 +115,9 @@
+     double routingScalar_segmentPenalty = 0.5;
+     //! Other routing parameters take an absolute value.
+     double routingAbs_nudgingDistance = 4.0;
++    //! Draw at most one line from each side of a node. Edges that leave by the same
++    //! side share a line until they diverge, instead of running in parallel.
++    bool singleLinePerSide = false;
+ 
+ 
+     //! Tree Placement

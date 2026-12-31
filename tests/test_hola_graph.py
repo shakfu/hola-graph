@@ -728,7 +728,7 @@ class TestHolaGraphUtils:
         from hola_graph import utils as pu
 
         opts = pu.compact_layout_opts()
-        assert opts.nodePaddingScalar == 0.5
+        assert opts.nodePaddingScalar == 0.125
 
     def test_spacious_layout_opts(self):
         """Test spacious_layout_opts preset."""
@@ -1514,3 +1514,260 @@ class TestDisconnectedLayout:
             "expected = {'A': 0, 'C': 1, 'D': 1}\n"
             "g.layout()\n" + self._CHECKS
         )
+
+
+class TestTreeRankSeparation:
+    """Tall nodes on consecutive tree ranks once overlapped (patch 0003)."""
+
+    @pytest.mark.parametrize("node_sep", [0.25, 1.0])
+    @pytest.mark.parametrize("padding", [0.0, 0.25])
+    def test_tall_parent_and_child_do_not_overlap(self, node_sep, padding):
+        from hola_graph import HolaGraph
+        from hola_graph._core import HolaOpts
+
+        g = HolaGraph()
+        sizes = [(20, 70), (20, 100), (10, 40), (10, 30)]
+        nodes = [g.add_node(w, h) for w, h in sizes]
+        for i, j in [(0, 1), (2, 3), (0, 2)]:
+            g.connect(nodes[i], nodes[j])
+        opts = HolaOpts()
+        opts.treeLayoutScalar_nodeSep = node_sep
+        opts.nodePaddingScalar = padding
+        g.layout(opts)
+        for i, a in enumerate(nodes):
+            for b in nodes[i + 1 :]:
+                dx = abs(a.x - b.x) - (a.width + b.width) / 2
+                dy = abs(a.y - b.y) - (a.height + b.height) / 2
+                assert max(dx, dy) >= -1e-6, (a, b)
+
+
+class TestEdgeRoutes:
+    """Tests for edge routes, and for edge lists read after a layout."""
+
+    @staticmethod
+    def _star():
+        from hola_graph import HolaGraph
+
+        g = HolaGraph()
+        a, b, c, d = (g.add_node(30, 20) for _ in range(4))
+        for other in (b, c, d):
+            g.connect(a, other)
+        return g
+
+    def test_route_empty_until_layout(self):
+        g = self._star()
+        assert all(e.route == () for e in g.edges)
+        g.layout()
+        assert all(len(e.route) >= 2 for e in g.edges)
+
+    def test_route_matches_tglf(self):
+        g = self._star()
+        g.layout()
+        lines = g.to_tglf().split("#")[1].split("\n")
+        tglf = {tuple(f[:2]): f[2:] for f in map(str.split, lines) if f}
+        for e in g.edges:
+            expected = [float(v) for v in tglf[str(e.source.id), str(e.target.id)]]
+            flat = [v for point in e.route for v in point]
+            assert flat == pytest.approx(expected, rel=1e-4)
+
+    def test_route_does_not_affect_edge_equality(self):
+        g = self._star()
+        before = g.edges
+        g.layout()
+        assert g.edges == before
+
+    def test_exports_list_only_real_edges_after_layout(self):
+        """TGLF constraint lines were once read as edges."""
+        import json
+
+        from hola_graph import utils as pu
+
+        pytest.importorskip("networkx")
+        g = self._star()
+        g.layout()
+        ends = [(e.source.id, e.target.id) for e in g.edges]
+        data = json.loads(pu.to_json(g._raw))
+        assert [(e["source"], e["target"]) for e in data["edges"]] == ends
+        assert sorted(pu.to_networkx(g._raw).edges()) == sorted(ends)
+
+    def test_low_level_json_drops_routes_without_positions(self):
+        from hola_graph import utils as pu
+
+        g = self._star()
+        g.layout()
+        loaded = pu.from_json(pu.to_json(g._raw), apply_positions=False)
+        assert all(e.get_route() == [] for e in loaded.get_edge_lookup().values())
+
+    def test_from_json_accepts_long_string_and_path(self, tmp_path):
+        """A JSON string longer than a file name once raised OSError."""
+        from hola_graph import HolaGraph
+
+        g = self._star()
+        g.layout()
+        path = tmp_path / "g.json"
+        text = g.to_json(path)
+        assert len(text) > 255
+        routes = [e.route for e in g.edges]
+        for source in (text, path, str(path)):
+            assert [e.route for e in HolaGraph.from_json(source).edges] == routes
+
+    def test_plot_draws_routes(self):
+        matplotlib = pytest.importorskip("matplotlib")
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+
+        from hola_graph import utils as pu
+
+        g = self._star()
+        g.layout()
+        ax = pu.plot_graph(g._raw)
+        drawn = [tuple(map(tuple, s)) for s in ax.collections[0].get_segments()]
+        plt.close(ax.figure)
+        assert drawn == [e.route for e in g.edges]
+
+
+class TestSvgExport:
+    """HolaGraph.to_svg(), drawn by hola_graph._svg."""
+
+    @staticmethod
+    def _parse(svg):
+        from xml.etree import ElementTree
+
+        return ElementTree.fromstring(svg)
+
+    def _texts(self, svg):
+        return [t.text for t in self._parse(svg).findall(".//{*}text")]
+
+    def test_labels_are_drawn_and_escaped(self, tmp_path):
+        from hola_graph import HolaGraph
+
+        g = HolaGraph()
+        names = ["Gateway", "a < b & c", "caf\u00e9"]
+        nodes = [g.add_node(80, 30, label=n) for n in names]
+        g.connect(nodes[0], nodes[1])
+        g.connect(nodes[0], nodes[2])
+        g.layout()
+
+        path = tmp_path / "out" / "g.svg"
+        svg = g.to_svg(path)
+        assert path.read_text(encoding="utf-8") == svg
+        assert sorted(self._texts(svg)) == sorted(names)
+        assert self._texts(g.to_svg(labels=False)) == []
+
+    def test_view_box_holds_nodes_and_routes(self):
+        from hola_graph import HolaGraph
+
+        g = HolaGraph()
+        nodes = [g.add_node(30, 30) for _ in range(10)]
+        for i in range(5):  # Petersen graph: some routes leave the nodes' extent
+            g.connect(nodes[i], nodes[(i + 1) % 5])
+            g.connect(nodes[i], nodes[i + 5])
+            g.connect(nodes[i + 5], nodes[(i + 2) % 5 + 5])
+        g.layout()
+
+        root = self._parse(g.to_svg())
+        x, y, w, h = map(float, root.get("viewBox").split())
+        points = [p for e in g.edges for p in e.route]
+        points += [p for n in nodes for p in (n.bounds[:2], n.bounds[2:])]
+        assert all(x < px < x + w and y < py < y + h for px, py in points)
+        assert len(root.findall(".//{*}path")) == 15
+
+    def test_unrouted_and_empty_graphs(self):
+        from hola_graph import HolaGraph
+
+        g = HolaGraph()
+        self._parse(g.to_svg())
+        g.connect(g.add_node(10, 10, 0, 0), g.add_node(10, 10, 50, 40))
+        (path,) = self._parse(g.to_svg()).findall(".//{*}path")
+        assert path.get("d") == "M 0.00,0.00 L 50.00,40.00"
+
+    @pytest.mark.parametrize(
+        "route, expected",
+        [
+            (
+                [(0, 0), (40, 0), (40, 40)],
+                "M 0.00,0.00 L 30.00,0.00 Q 40.00,0.00 40.00,10.00 L 40.00,40.00",
+            ),
+            (  # A short middle segment halves the radius it leaves each corner.
+                [(0, 0), (40, 0), (40, 8), (80, 8)],
+                "M 0.00,0.00 L 36.00,0.00 Q 40.00,0.00 40.00,4.00 "
+                "L 40.00,4.00 Q 40.00,8.00 44.00,8.00 L 80.00,8.00",
+            ),
+            (  # Collinear, repeated and oblique points stay as they are.
+                [(0, 0), (5, 0), (5, 0), (9, 0), (20, 9)],
+                "M 0.00,0.00 L 5.00,0.00 L 5.00,0.00 L 9.00,0.00 L 20.00,9.00",
+            ),
+        ],
+    )
+    def test_only_right_angles_are_rounded(self, route, expected):
+        from hola_graph._svg import path_data
+
+        assert path_data(route) == expected
+
+    def test_corner_radius(self):
+        from hola_graph import HolaGraph
+
+        g = HolaGraph()
+        hub = g.add_node(30, 30)
+        for _ in range(3):
+            g.connect(hub, g.add_node(30, 30))
+        g.layout()
+
+        assert " Q " in g.to_svg()
+        square = self._parse(g.to_svg(corner_radius=0)).findall(".//{*}path")
+        points = [" L ".join(f"{x:.2f},{y:.2f}" for x, y in e.route) for e in g.edges]
+        assert [p.get("d") for p in square] == [f"M {p}" for p in points]
+        with pytest.raises(ValueError, match="corner_radius"):
+            g.to_svg(corner_radius=-1)
+
+
+class TestSingleLinePerSide:
+    """HolaOpts.singleLinePerSide (patch 0004)."""
+
+    @pytest.mark.parametrize("aca", [True, False])
+    @pytest.mark.parametrize("rim", [[], [(1, 2), (3, 4)]], ids=["tree", "cyclic"])
+    def test_hub_edges_share_lines(self, rim, aca):
+        """Six edges leave a hub by six lines, or by at most one per side."""
+        from test_properties import leaves
+
+        from hola_graph import HolaGraph
+        from hola_graph._core import HolaOpts
+
+        opts = HolaOpts()
+        opts.useACAforLinks = aca
+        assert opts.singleLinePerSide is False
+        lines, positions = {}, {}
+        for single in (False, True):
+            opts.singleLinePerSide = single
+            # A new graph each time: a layout starts from the current positions.
+            g = HolaGraph()
+            nodes = [g.add_node(60, 60)] + [g.add_node(30, 30) for _ in range(6)]
+            for i, j in [*((0, i) for i in range(1, 7)), *rim]:
+                g.connect(nodes[i], nodes[j])
+            g.layout(opts)
+            hub = [leaves(nodes[0], e.route) for e in g.edges if e.source is nodes[0]]
+            lines[single] = {(side, round(at, 3)) for side, at in hub}
+            positions[single] = [c for n in nodes for c in n.position]
+
+        assert len(lines[False]) == 6
+        assert len(lines[True]) == len({side for side, _ in lines[True]})
+        assert positions[True] == pytest.approx(positions[False], abs=1e-3)
+
+
+@pytest.mark.parametrize("rim", [[], [(3, 4), (4, 5)]], ids=["tree", "cyclic"])
+def test_layout_presets_order_by_area(rim):
+    """compact_layout_opts() once gave larger layouts than the default."""
+    from hola_graph import HolaGraph
+    from hola_graph import utils as pu
+    from hola_graph._core import HolaOpts
+
+    areas = []
+    for opts in (pu.compact_layout_opts(), HolaOpts(), pu.spacious_layout_opts()):
+        g = HolaGraph()
+        nodes = [g.add_node(40, 24) for _ in range(15)]
+        for i, j in [*(((i - 1) // 2, i) for i in range(1, 15)), *rim]:
+            g.connect(nodes[i], nodes[j])
+        g.layout(opts)
+        left, top, right, bottom = zip(*(n.bounds for n in nodes), strict=True)
+        areas.append((max(right) - min(left)) * (max(bottom) - min(top)))
+    assert areas[0] < 0.95 * areas[1] < areas[2]

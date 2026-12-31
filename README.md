@@ -12,8 +12,22 @@ Based on the research paper: [HOLA: Human-like Orthogonal Network Layout](https:
 - **File I/O**: Load/save graphs in TGLF format, export to SVG and JSON
 - **NetworkX Integration**: Convert between hola-graph and NetworkX graphs
 - **Matplotlib Visualization**: Plot graphs directly with customizable styling
-- **Layout Options**: Configurable via HolaOpts and ColaOptions classes
+- **Layout Options**: Configurable via HolaOpts and ColaOptions classes, including one shared line per node side
 - **Geometric Types**: Point, Box, Polygon, Rectangle from libavoid
+
+## Gallery
+
+![Service map with 14 labelled nodes](https://raw.githubusercontent.com/shakfu/hola-graph/main/docs/images/services.svg)
+
+| Random network, 40 nodes | 4 x 4 grid |
+|-|-|
+| ![Random network](https://raw.githubusercontent.com/shakfu/hola-graph/main/docs/images/network.svg) | ![Grid](https://raw.githubusercontent.com/shakfu/hola-graph/main/docs/images/grid.svg) |
+
+| Binary tree | Disconnected graph |
+|-|-|
+| ![Binary tree](https://raw.githubusercontent.com/shakfu/hola-graph/main/docs/images/tree.svg) | ![Disconnected graph](https://raw.githubusercontent.com/shakfu/hola-graph/main/docs/images/disconnected.svg) |
+
+`make demos` regenerates these with `scripts/demos.py`.
 
 ## Installation
 
@@ -92,6 +106,30 @@ print(f"Node A position: ({a.x}, {a.y})")
 print(f"Node A size: {a.width} x {a.height}")
 ```
 
+### Layout and Drawing Options
+
+`HolaOpts` controls the layout. `to_svg()` arguments control only the drawing.
+
+```python
+from hola_graph._core import HolaOpts
+
+opts = HolaOpts()
+opts.singleLinePerSide = True
+g.layout(opts)
+
+g.to_svg("graph.svg", labels=False, corner_radius=0)
+```
+
+- `singleLinePerSide`: edges that leave a node by the same side share one line,
+  then branch. By default they run in parallel. Shared lines suit trees and hubs;
+  in dense graphs they may not show which pairs of nodes are linked. `g.route()`
+  ignores this option.
+- `nodePaddingScalar`: space around nodes, as a multiple of the ideal edge
+  length. 0.25 by default. Below 0.125, nodes of mixed sizes can overlap.
+- `labels`: draw node labels. On by default. Labels are not wrapped or clipped,
+  so size nodes to fit them.
+- `corner_radius`: radius of edge corners, 10 by default. 0 draws square corners.
+
 ### Loading from File
 
 ```python
@@ -107,7 +145,7 @@ for node in g.nodes:
     print(f"{node.label}: ({node.x}, {node.y})")
 
 for edge in g.edges:
-    print(f"Edge {edge.id}: {edge.source} -> {edge.target}")
+    print(f"Edge {edge.id}: {edge.source} -> {edge.target} via {edge.route}")
 ```
 
 ### Low-Level API (Direct C++ Bindings)
@@ -136,6 +174,8 @@ do_hola(g, opts)
 with open("graph.svg", "w") as f:
     f.write(g.to_svg())
 ```
+
+`Graph.to_svg()` is the C++ writer. It draws node IDs, because `Graph` has no labels.
 
 ### NetworkX Integration
 
@@ -200,6 +240,7 @@ g = pu.load_json("graph.json")
 # Construction
 g = HolaGraph()                     # Create empty graph
 g = HolaGraph.from_tglf(path)       # Load from TGLF file
+g = HolaGraph.from_json(data)       # Load from JSON string, dict or file
 
 # Adding nodes and edges
 node = g.add_node(w, h)             # Add node, returns HolaNode
@@ -214,7 +255,10 @@ g.layout(opts)                      # Apply with HolaOpts
 g.route()                           # Re-route edges without moving nodes
 g.to_svg(path)                      # Export to SVG file
 svg_str = g.to_svg()                # Get SVG as string
+g.to_svg(path, labels=False)        # Omit node labels
+g.to_svg(path, corner_radius=0)     # Square edge corners
 tglf_str = g.to_tglf()              # Get TGLF as string
+json_str = g.to_json()              # Get JSON as string, with routes
 
 # Properties
 g.nodes                             # List of HolaNode objects
@@ -239,6 +283,7 @@ node.size                           # (width, height) tuple
 edge.id                             # C++ edge ID (unique per process)
 edge.source                         # Source HolaNode
 edge.target                         # Target HolaNode
+edge.route                          # ((x, y), ...) points; empty until routed
 ```
 
 ### Low-Level API (hola_graph._core)
@@ -271,8 +316,8 @@ GraphBuilder()                       # Fluent graph construction
 
 # Layout helpers
 apply_hola(graph, opts=None)        # Apply layout, return graph
-compact_layout_opts()               # Preset for dense layouts
-spacious_layout_opts()              # Preset for spread-out layouts
+compact_layout_opts()               # Preset with half the default node padding
+spacious_layout_opts()              # Preset with 8x the default node padding
 layout_context(graph)               # Context manager for temporary layout
 
 # Analysis
@@ -289,6 +334,14 @@ plot_graph(graph, ax=None, ...)     # Plot with matplotlib
 save_plot(graph, path, ...)         # Save visualization
 plot_comparison(g1, g2, ...)        # Side-by-side comparison
 ```
+
+## Known Limitations
+
+- Dense graphs can fail an assertion in libavoid, which aborts the Python process
+  and cannot be caught. Run `layout()` in a child process for untrusted input.
+- `layout()` raises `RuntimeError` on a few graphs, when libdialect finds no
+  feasible placement for a tree.
+- HOLA ignores edge direction, so it does not produce top-down flowcharts.
 
 ## Optional Dependencies
 
@@ -328,4 +381,9 @@ Thanks to [Wenzel Jakob](https://github.com/wjakob) for pybind11.
 
 ## License
 
-MIT License. See [LICENSE](LICENSE) for details.
+hola-graph's own code is under the MIT License. See [LICENSE](LICENSE).
+
+Binary wheels statically link adaptagrams, which is LGPL-2.1-or-later. If you
+redistribute a wheel or bundle it in an application, the LGPL terms apply to
+that part. See [licenses/THIRD_PARTY.md](licenses/THIRD_PARTY.md) for licence
+texts, source and relinking steps.

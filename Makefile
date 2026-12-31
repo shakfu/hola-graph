@@ -1,5 +1,5 @@
 .PHONY: build rebuild test clean swig-python lint format help typecheck check qa \
-		dist check-dist publish publish-test
+		dist check-dist publish publish-test demos
 
 build:
 	@uv sync --reinstall-package hola-graph
@@ -12,6 +12,9 @@ dist:
 
 test:
 	@uv run pytest
+
+demos:
+	@uv run python scripts/demos.py
 
 lint:
 	@uv run ruff check --fix .
@@ -51,6 +54,7 @@ help:
 	@echo "  rebuild      Clean and rebuild"
 	@echo "  dist         Build wheel and sdist to dist/"
 	@echo "  test         Run pytest"
+	@echo "  demos        Regenerate README images in docs/images/"
 	@echo "  lint         Run ruff linter"
 	@echo "  format       Format code with ruff"
 	@echo "  typecheck    Run mypy type checks"

@@ -378,3 +378,20 @@ class TestNetworkXExamples:
         fig.savefig(output_path, dpi=100, bbox_inches="tight")
         plt.close(fig)
         assert os.path.exists(output_path), "graph types plot should be created"
+
+
+def test_readme_demos(tmp_path):
+    """scripts/demos.py writes one well-formed SVG for each README image."""
+    import re
+    import subprocess
+    import sys
+    from pathlib import Path
+    from xml.etree import ElementTree
+
+    root = Path(PARENT_DIR).parent
+    subprocess.run([sys.executable, root / "scripts/demos.py", tmp_path], check=True)
+    written = {p.name for p in tmp_path.glob("*.svg")}
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    assert written == set(re.findall(r"docs/images/([\w.]+)", readme))
+    for path in tmp_path.glob("*.svg"):
+        assert ElementTree.parse(path).findall(".//{*}path"), path

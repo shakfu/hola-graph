@@ -17,12 +17,29 @@ endfunction()
 if(NOT EXISTS "${ADAPTAGRAMS_DIR}")
     find_package(Git REQUIRED)
 
-    if(NOT EXISTS "${ADAPTAGRAMS_SRC}")
-        message(STATUS "Cloning adaptagrams")
+    file(STRINGS "${CMAKE_SOURCE_DIR}/scripts/adaptagrams.commit"
+         ADAPTAGRAMS_COMMIT LIMIT_COUNT 1)
+    # Present only after checkout, so a fetch that failed is retried.
+    if(NOT EXISTS "${ADAPTAGRAMS_SRC}/CMakeLists.txt")
+        message(STATUS "Fetching adaptagrams ${ADAPTAGRAMS_COMMIT}")
+        adaptagrams_run("${GIT_EXECUTABLE}" init -q "${ADAPTAGRAMS_SRC}")
         # autocrlf=false keeps LF sources, so the LF patches apply on Windows.
-        adaptagrams_run("${GIT_EXECUTABLE}" -c core.autocrlf=false
-            clone --depth 1 https://github.com/shakfu/adaptagrams.git
-            "${ADAPTAGRAMS_SRC}")
+        adaptagrams_run("${GIT_EXECUTABLE}" -C "${ADAPTAGRAMS_SRC}"
+            config core.autocrlf false)
+        adaptagrams_run("${GIT_EXECUTABLE}" -C "${ADAPTAGRAMS_SRC}"
+            fetch -q --depth 1 https://github.com/shakfu/adaptagrams.git
+            "${ADAPTAGRAMS_COMMIT}")
+        adaptagrams_run("${GIT_EXECUTABLE}" -C "${ADAPTAGRAMS_SRC}"
+            checkout -q --detach FETCH_HEAD)
+    endif()
+
+    # An existing clone may hold local commits, so report a mismatch only.
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" -C "${ADAPTAGRAMS_SRC}" rev-parse HEAD
+        OUTPUT_VARIABLE ADAPTAGRAMS_HEAD OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(NOT ADAPTAGRAMS_HEAD STREQUAL ADAPTAGRAMS_COMMIT)
+        message(WARNING "build/adaptagrams is at ${ADAPTAGRAMS_HEAD}, not the "
+            "pinned ${ADAPTAGRAMS_COMMIT}. Delete it to fetch the pinned commit.")
     endif()
 
     # Reset tracked files first: a clone patched by an older patch set
@@ -56,6 +73,13 @@ if(NOT EXISTS "${ADAPTAGRAMS_DIR}")
             list(APPEND ADAPTAGRAMS_ARGS "-D${var}=${value}")
         endif()
     endforeach()
+
+    # -O3 without -DNDEBUG: a failed adaptagrams assertion must stop, not
+    # continue with invalid state. MSVC assertions need MFC, so leave it alone.
+    if(NOT MSVC)
+        list(APPEND ADAPTAGRAMS_ARGS -DCMAKE_BUILD_TYPE=Release
+             -DCMAKE_CXX_FLAGS_RELEASE=-O3)
+    endif()
 
     message(STATUS "Building adaptagrams")
     adaptagrams_run("${CMAKE_COMMAND}" -S "${ADAPTAGRAMS_SRC}"

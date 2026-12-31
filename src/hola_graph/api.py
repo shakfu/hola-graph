@@ -17,10 +17,11 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, overload
 
+from hola_graph import _svg
 from hola_graph._core import (
     Graph,
     HolaOpts,
@@ -48,11 +49,16 @@ class HolaEdge:
         target: The target node.
         id: The C++ edge ID. Unique within the process and stable across
             layouts; not preserved through TGLF or JSON.
+        route: Points of the drawn edge, source to target. Empty until
+            routed. A snapshot: read ``HolaGraph.edges`` again after a layout.
     """
 
     source: HolaNode
     target: HolaNode
     id: int
+    route: tuple[tuple[float, float], ...] = field(
+        default=(), compare=False, repr=False
+    )
 
     def __repr__(self) -> str:
         src = self.source.label or self.source.id
@@ -462,6 +468,7 @@ class HolaGraph:
                     source=self._nodes_by_id[src_id],
                     target=self._nodes_by_id[tgt_id],
                     id=edge.id(),
+                    route=tuple((p.x, p.y) for p in edge.get_route()),
                 )
             )
         return edges
@@ -600,20 +607,33 @@ class HolaGraph:
     # Export methods
     # -------------------------------------------------------------------------
 
-    def to_svg(self, path: str | Path | None = None) -> str:
+    def to_svg(
+        self,
+        path: str | Path | None = None,
+        *,
+        labels: bool = True,
+        corner_radius: float = _svg.CORNER_RADIUS,
+    ) -> str:
         """Export the graph to SVG format.
 
         Args:
             path: Optional file path to save the SVG.
+            labels: Whether to draw node labels.
+            corner_radius: Radius of edge corners. 0 draws square corners.
 
         Returns:
             The SVG content as a string.
+
+        Raises:
+            ValueError: If corner_radius is negative.
         """
-        svg = self._graph.to_svg()
+        if corner_radius < 0:
+            raise ValueError(f"corner_radius must not be negative: {corner_radius}")
+        svg = _svg.render(self.nodes, self.edges, labels, corner_radius)
         if path is not None:
             path = Path(path)
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(svg)
+            path.write_text(svg, encoding="utf-8")
         return svg
 
     def to_tglf(self, path: str | Path | None = None) -> str:
@@ -668,6 +688,7 @@ class HolaGraph:
                 "target": edge.target.label,
                 "source_id": edge.source.id,
                 "target_id": edge.target.id,
+                "route": edge.route,
             }
             data["edges"].append(edge_data)
 
@@ -763,13 +784,10 @@ class HolaGraph:
         """
         if isinstance(path_or_data, dict):
             data = path_or_data
-        elif isinstance(path_or_data, Path) or (
-            isinstance(path_or_data, str) and Path(path_or_data).exists()
-        ):
-            path = Path(path_or_data)
-            data = json.loads(path.read_text())
-        else:
+        elif isinstance(path_or_data, str) and path_or_data.lstrip().startswith("{"):
             data = json.loads(path_or_data)
+        else:
+            data = json.loads(Path(path_or_data).read_text())
 
         g = cls()
 
@@ -796,7 +814,11 @@ class HolaGraph:
             tgt = edge_data.get("target") or edge_data.get("target_id")
 
             if src in node_map and tgt in node_map:
-                g.connect(node_map[src], node_map[tgt])
+                edge = g._graph.add_edge(
+                    g.node(node_map[src])._node, g.node(node_map[tgt])._node
+                )
+                for px, py in edge_data.get("route", ()):
+                    edge.add_route_point(px, py)
 
         return g
 

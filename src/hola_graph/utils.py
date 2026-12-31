@@ -388,7 +388,8 @@ def compact_layout_opts() -> _core.HolaOpts:
         HolaOpts configured for dense, compact layouts.
     """
     opts = _core.HolaOpts()
-    opts.nodePaddingScalar = 0.5
+    # Half the default. Nodes can overlap at 0.05.
+    opts.nodePaddingScalar = 0.125
     return opts
 
 
@@ -458,44 +459,10 @@ def to_networkx(graph: Graph, include_positions: bool = True):
 
         G.add_node(node_id, **node_attrs)
 
-    # Add edges - we need to infer edges from node connections
-    # This requires iterating over nodes and their edges
-    # Since Edge iteration isn't directly exposed, we use TGLF parsing
-    tglf = graph.to_tglf()
-    _parse_tglf_edges(G, tglf)
+    for edge in graph.get_edge_lookup().values():
+        G.add_edge(*edge.get_end_ids())
 
     return G
-
-
-def _parse_tglf_edges(nx_graph, tglf_content: str) -> None:
-    """Parse edges from TGLF content and add to NetworkX graph.
-
-    TGLF format has nodes first, then edges after a '#' separator,
-    or can have explicit EDGES section.
-
-    Args:
-        nx_graph: NetworkX graph to add edges to.
-        tglf_content: TGLF file content as string.
-    """
-    in_edges_section = False
-    for line in tglf_content.split("\n"):
-        line = line.strip()
-        # Handle explicit EDGES section or '#' separator
-        if line == "EDGES" or line == "#":
-            in_edges_section = True
-            continue
-        if line.startswith("SEPCO") or line.startswith("CLUSTERS"):
-            in_edges_section = False
-            continue
-        if in_edges_section and line and not line.startswith("#"):
-            parts = line.split()
-            if len(parts) >= 2:
-                try:
-                    src = int(parts[0])
-                    dst = int(parts[1])
-                    nx_graph.add_edge(src, dst)
-                except ValueError:
-                    continue
 
 
 def from_networkx(
@@ -633,7 +600,7 @@ def to_json(graph: Graph, indent: int | None = 2) -> str:
     """Export a hola_graph Graph to JSON format.
 
     The JSON format includes nodes with their positions and dimensions,
-    and edges with source/target node IDs.
+    and edges with source/target node IDs and route points.
 
     Args:
         graph: The hola_graph Graph to export.
@@ -682,49 +649,17 @@ def to_json(graph: Graph, indent: int | None = 2) -> str:
 
         data["nodes"].append(node_data)
 
-    # Export edges by parsing TGLF (since edge iteration isn't directly exposed)
-    tglf = graph.to_tglf()
-    edges = _parse_tglf_edges_list(tglf)
-    data["edges"] = edges
+    for edge in graph.get_edge_lookup().values():
+        src_id, dst_id = edge.get_end_ids()
+        data["edges"].append(
+            {
+                "source": src_id,
+                "target": dst_id,
+                "route": [(p.x, p.y) for p in edge.get_route()],
+            }
+        )
 
     return json.dumps(data, indent=indent)
-
-
-def _parse_tglf_edges_list(tglf_content: str) -> list[dict[str, int]]:
-    """Parse edges from TGLF content and return as list of dicts.
-
-    TGLF format has nodes first, then edges after a '#' separator,
-    or can have explicit EDGES section.
-
-    Args:
-        tglf_content: TGLF file content as string.
-
-    Returns:
-        List of edge dictionaries with 'source' and 'target' keys.
-    """
-    edges = []
-    in_edges_section = False
-
-    for line in tglf_content.split("\n"):
-        line = line.strip()
-        # Handle explicit EDGES section or '#' separator
-        if line == "EDGES" or line == "#":
-            in_edges_section = True
-            continue
-        if line.startswith("SEPCO") or line.startswith("CLUSTERS"):
-            in_edges_section = False
-            continue
-        if in_edges_section and line and not line.startswith("#"):
-            parts = line.split()
-            if len(parts) >= 2:
-                try:
-                    src = int(parts[0])
-                    dst = int(parts[1])
-                    edges.append({"source": src, "target": dst})
-                except ValueError:
-                    continue
-
-    return edges
 
 
 def from_json(json_data: str | dict[str, Any], apply_positions: bool = True) -> Graph:
@@ -732,7 +667,8 @@ def from_json(json_data: str | dict[str, Any], apply_positions: bool = True) -> 
 
     Args:
         json_data: JSON string or dictionary with graph data.
-        apply_positions: If True, set node positions from JSON data.
+        apply_positions: If True, set node positions and edge routes from
+            JSON data.
 
     Returns:
         A new hola_graph Graph.
@@ -795,7 +731,10 @@ def from_json(json_data: str | dict[str, Any], apply_positions: bool = True) -> 
             continue
 
         if src_id in node_map and dst_id in node_map:
-            g.add_edge(node_map[src_id], node_map[dst_id])
+            edge = g.add_edge(node_map[src_id], node_map[dst_id])
+            if apply_positions:
+                for x, y in edge_data.get("route", ()):
+                    edge.add_route_point(x, y)
 
     return g
 
@@ -929,22 +868,14 @@ def plot_graph(
             }
         )
 
-    # Get edges from TGLF
-    tglf = graph.to_tglf()
-    edges_list = _parse_tglf_edges_list(tglf)
-
-    # Build node lookup for edge drawing
-    node_lookup = {n["id"]: n for n in nodes_data}
-
     # Draw edges first (so nodes appear on top)
     edge_lines = []
-    for edge in edges_list:
-        src_id = edge["source"]
-        dst_id = edge["target"]
-        if src_id in node_lookup and dst_id in node_lookup:
-            src = node_lookup[src_id]
-            dst = node_lookup[dst_id]
-            edge_lines.append([(src["x"], src["y"]), (dst["x"], dst["y"])])
+    for edge in graph.get_edge_lookup().values():
+        points = edge.get_route() or [
+            edge.get_source_end().get_centre(),
+            edge.get_target_end().get_centre(),
+        ]
+        edge_lines.append([(p.x, p.y) for p in points])
 
     if edge_lines:
         lc = LineCollection(
@@ -982,8 +913,8 @@ def plot_graph(
 
     # Set axis limits with padding
     if nodes_data:
-        all_x = [n["x"] for n in nodes_data]
-        all_y = [n["y"] for n in nodes_data]
+        all_x = [n["x"] for n in nodes_data] + [x for ln in edge_lines for x, _ in ln]
+        all_y = [n["y"] for n in nodes_data] + [y for ln in edge_lines for _, y in ln]
         max_dim = max(
             max(n["width"] for n in nodes_data), max(n["height"] for n in nodes_data)
         )

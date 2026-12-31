@@ -245,6 +245,10 @@ class Edge:
         """Add a point to the route."""
         ...
 
+    def get_route(self) -> list[avoid.Point]:
+        """Get a copy of the connector route. Empty if the Edge has not been routed."""
+        ...
+
     def has_bend_nodes(self) -> bool:
         """Check whether this Edge has any bend nodes."""
         ...
@@ -317,6 +321,7 @@ class HolaOpts:
     useACAforLinks: bool
     routingScalar_crossingPenalty: float
     routingScalar_segmentPenalty: float
+    singleLinePerSide: bool
     treePlacement_favourCardinal: float
     treePlacement_favourExternal: float
     treePlacement_favourIsolation: float

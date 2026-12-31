@@ -7,6 +7,14 @@
   It cannot crash, but tree roots cannot be placed below about 0.
   Patching it may change layout output.
 
+- [ ] Upstream layout failures, reproduced by `KNOWN_FAILURES` in
+  `tests/test_properties.py`: libavoid abort on dense graphs and
+  `No feasible expansions` on some sparse graphs.
+- [ ] Some routes end outside their node: about 1 in 2000 random graphs, such as
+  `test_properties.py graph 1252 1`. Not yet traced. None in 12000 graphs with
+  `HolaOpts.singleLinePerSide`, so nudging of the final segments is the likely
+  cause.
+
 ## Completed
 
 - [x] Lay out disconnected graphs per component (`doHOLAByComponent` in `_core.cpp`)

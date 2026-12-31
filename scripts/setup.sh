@@ -9,6 +9,7 @@ NAME="adaptagrams"
 THIRDPARTY="${CWD}/thirdparty"
 PREFIX="${THIRDPARTY}/${NAME}"
 PATCHES="${CWD}/scripts/patches"
+COMMIT="$(cat "${CWD}/scripts/adaptagrams.commit")"
 
 # Apply every patch in scripts/patches to the freshly cloned source tree.
 # Patches are skipped if already applied, so re-running setup on an existing
@@ -31,11 +32,15 @@ get_adaptagrams() {
     mkdir -p build "${THIRDPARTY}"
     cd build
     if [ ! -d "${NAME}" ]; then
-        git clone --depth 1 https://github.com/shakfu/adaptagrams.git
+        git init -q "${NAME}"
+        git -C "${NAME}" fetch -q --depth 1 \
+            https://github.com/shakfu/adaptagrams.git "${COMMIT}"
+        git -C "${NAME}" checkout -q --detach FETCH_HEAD
     fi
     cd "${NAME}"
     apply_patches
-    make install
+    # Optimised, with assertions on. Matches CMakeLists.txt.
+    CXXFLAGS="-O3 ${CXXFLAGS}" make install
     mv build/install "${PREFIX}"
 }
 

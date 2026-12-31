@@ -1,0 +1,77 @@
+diff --git a/cola/libdialect/hola.cpp b/cola/libdialect/hola.cpp
+--- a/cola/libdialect/hola.cpp
++++ b/cola/libdialect/hola.cpp
+@@ -76,6 +76,15 @@
+     // Pad nodes
+     double nodePadding = holaOpts.nodePaddingScalar*IEL;
+     G.padAllNodes(nodePadding, nodePadding);
++
++    // Widen the rank separation of a tree whose padded nodes would overlap. The
++    // nudging distance leaves the router a channel between ranks; without one it
++    // draws diagonal edges.
++    auto rankSepFor = [&](const Tree &t) -> double {
++        return std::max(holaOpts.treeLayoutScalar_rankSep*IEL,
++                        t.minRankSep(holaOpts.defaultTreeGrowthDir)
++                            + holaOpts.routingAbs_nudgingDistance);
++    };
+     // We need to dismantle the graph, so we begin by making a copy and we work on that instead.
+     // We allocate this copy on the heap, and manage it with a shared ptr, since many of our tools
+     // require that.
+@@ -100,7 +109,7 @@
+         tree->symmetricLayout(
+             holaOpts.defaultTreeGrowthDir,
+             holaOpts.treeLayoutScalar_nodeSep*IEL,
+-            holaOpts.treeLayoutScalar_rankSep*IEL,
++            rankSepFor(*tree),
+             holaOpts.preferConvexTrees
+         );
+         // Route the edges.
+@@ -241,7 +250,7 @@
+         tree->symmetricLayout(
+             holaOpts.defaultTreeGrowthDir,
+             holaOpts.treeLayoutScalar_nodeSep*IEL,
+-            holaOpts.treeLayoutScalar_rankSep*IEL,
++            rankSepFor(*tree),
+             holaOpts.preferConvexTrees
+         );
+         log(*(tree->underlyingGraph()), string_format("%02d_%02d_symm_tree", ln, lns++));
+diff --git a/cola/libdialect/trees.cpp b/cola/libdialect/trees.cpp
+--- a/cola/libdialect/trees.cpp
++++ b/cola/libdialect/trees.cpp
+@@ -148,6 +148,21 @@
+     clearRankBounds();
+ }
+ 
++double Tree::minRankSep(CardinalDir growthDir) const {
++    bool vertical = Compass::isVerticalCard(growthDir);
++    double prevExtent = 0, sep = 0;
++    for (const Nodes &rank : m_nodesByRank) {
++        double extent = 0;
++        for (const Node_SP &u : rank) {
++            dimensions dims = u->getDimensions();
++            extent = std::max(extent, vertical ? dims.second : dims.first);
++        }
++        sep = std::max(sep, (prevExtent + extent)/2.0);
++        prevExtent = extent;
++    }
++    return sep;
++}
++
+ void Tree::symmetricLayout(CardinalDir growthDir, double nodeSep, double rankSep, bool convexOrdering) {
+     m_growthDir = growthDir;
+     // Initialise root position to zero.
+diff --git a/cola/libdialect/trees.h b/cola/libdialect/trees.h
+--- a/cola/libdialect/trees.h
++++ b/cola/libdialect/trees.h
+@@ -62,6 +62,11 @@
+     void symmetricLayout(CardinalDir growthDir, double nodeSep, double rankSep,
+                          bool convexOrdering = true);
+ 
++    //! @brief  Compute the least distance between the centres of consecutive ranks at
++    //!         which no node of one rank can overlap a node of the next.
++    //! @param[in]  growthDir  The direction in which the tree will grow.
++    double minRankSep(CardinalDir growthDir) const;
++
+     //! @brief  Flip the tree's layout over the axis running through the root node
+     //!         and aligned with the growth direction.
+     void flip(void);
