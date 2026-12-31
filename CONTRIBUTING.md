@@ -7,7 +7,9 @@ Thank you for your interest in contributing to hola-graph! This document provide
 ### Prerequisites
 
 - Python 3.7+
+
 - C++14 compatible compiler
+
 - [uv](https://github.com/astral-sh/uv) package manager (recommended)
 
 ### Getting Started
@@ -61,7 +63,7 @@ make format    # Format code with ruff
 
 ## Project Structure
 
-```
+```text
 hola-graph/
 ├── src/
 │   ├── hola_graph.cpp       # C++ pybind11 bindings
@@ -83,8 +85,11 @@ hola-graph/
 When modifying C++ bindings:
 
 1. Follow existing naming conventions (snake_case for Python methods)
+
 2. Add docstrings to all new methods
+
 3. Update type stubs in `src/hola_graph.pyi`
+
 4. Add tests for new functionality
 
 Example:
@@ -100,14 +105,19 @@ Example:
 When adding Python utilities:
 
 1. Add type hints to all functions
+
 2. Include docstrings with Args, Returns, and Example sections
+
 3. Add corresponding tests
 
 ### Tests
 
 - Use pytest-style tests
+
 - Group related tests in classes (e.g., `TestGraph`, `TestNode`)
+
 - Include both positive and negative test cases
+
 - Test edge cases
 
 ## Pull Request Process
@@ -120,7 +130,9 @@ When adding Python utilities:
 
 2. Make your changes and ensure:
    - All tests pass (`make test`)
+
    - Code is formatted (`make format`)
+
    - No linting errors (`make lint`)
 
 3. Commit with a descriptive message:
@@ -137,7 +149,9 @@ When adding Python utilities:
 
 5. In the PR description:
    - Describe what the change does
+
    - Reference any related issues
+
    - Include test plan if applicable
 
 ## Code Style
@@ -145,13 +159,17 @@ When adding Python utilities:
 ### Python
 
 - Follow PEP 8
+
 - Use type hints
+
 - Maximum line length: 88 characters (ruff default)
 
 ### C++
 
 - Use C++14 features
+
 - Follow existing code style in `hola_graph.cpp`
+
 - Use `py::arg()` for all function parameters
 
 ## Reporting Issues
@@ -159,9 +177,13 @@ When adding Python utilities:
 When reporting issues, please include:
 
 1. Python version (`python --version`)
+
 2. Operating system and version
+
 3. Steps to reproduce
+
 4. Expected vs actual behavior
+
 5. Error messages or stack traces
 
 ## Questions?

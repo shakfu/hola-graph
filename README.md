@@ -7,12 +7,19 @@ Based on the research paper: [HOLA: Human-like Orthogonal Network Layout](https:
 ## Features
 
 - **HOLA Layout Algorithm**: Produces human-like orthogonal graph layouts
+
 - **High-Level API**: `HolaGraph`, `HolaNode`, `HolaEdge` classes with Pythonic interface
+
 - **Low-Level Bindings**: Direct access to C++ classes via `hola_graph._core`
+
 - **File I/O**: Load/save graphs in TGLF format, export to SVG and JSON
+
 - **NetworkX Integration**: Convert between hola-graph and NetworkX graphs
+
 - **Matplotlib Visualization**: Plot graphs directly with customizable styling
+
 - **Layout Options**: Configurable via HolaOpts and ColaOptions classes, including one shared line per node side
+
 - **Geometric Types**: Point, Box, Polygon, Rectangle from libavoid
 
 ## Gallery
@@ -51,12 +58,12 @@ uv add hola-graph
 Requirements:
 
 - Python 3.10+
+
 - C++14 compatible compiler
+
 - CMake 3.18+
 
-On Windows, MSVC x64 source builds are tested in CI. MinGW UCRT64 is known to
-build locally. See [docs/windows_support.md](docs/windows_support.md). There
-are no Windows wheels yet.
+On Windows, MSVC x64 source builds are tested in CI. MinGW UCRT64 is known to build locally. See [docs/windows_support.md](docs/windows_support.md). There are no Windows wheels yet.
 
 ```bash
 # Clone the repository
@@ -123,14 +130,12 @@ g.layout(opts)
 g.to_svg("graph.svg", labels=False, corner_radius=0)
 ```
 
-- `singleLinePerSide`: edges that leave a node by the same side share one line,
-  then branch. By default they run in parallel. Shared lines suit trees and hubs;
-  in dense graphs they may not show which pairs of nodes are linked. `g.route()`
-  ignores this option.
-- `nodePaddingScalar`: space around nodes, as a multiple of the ideal edge
-  length. 0.25 by default. Below 0.125, nodes of mixed sizes can overlap.
-- `labels`: draw node labels. On by default. Labels are not wrapped or clipped,
-  so size nodes to fit them.
+- `singleLinePerSide`: edges that leave a node by the same side share one line, then branch. By default they run in parallel. Shared lines suit trees and hubs; in dense graphs they may not show which pairs of nodes are linked. `g.route()` ignores this option.
+
+- `nodePaddingScalar`: space around nodes, as a multiple of the ideal edge length. 0.25 by default. Below 0.125, nodes of mixed sizes can overlap.
+
+- `labels`: draw node labels. On by default. Labels are not wrapped or clipped, so size nodes to fit them.
+
 - `corner_radius`: radius of edge corners, 10 by default. 0 draws square corners.
 
 ### Loading from File
@@ -340,10 +345,10 @@ plot_comparison(g1, g2, ...)        # Side-by-side comparison
 
 ## Known Limitations
 
-- Dense graphs can fail an assertion in libavoid, which aborts the Python process
-  and cannot be caught. Run `layout()` in a child process for untrusted input.
-- `layout()` raises `RuntimeError` on a few graphs, when libdialect finds no
-  feasible placement for a tree.
+- Dense graphs can fail an assertion in libavoid, which aborts the Python process and cannot be caught. Run `layout()` in a child process for untrusted input.
+
+- `layout()` raises `RuntimeError` on a few graphs, when libdialect finds no feasible placement for a tree.
+
 - HOLA ignores edge direction, so it does not produce top-down flowcharts.
 
 ## Optional Dependencies
@@ -374,9 +379,7 @@ The extension will be in `build/adaptagrams/build`.
 ## Credits
 
 HOLA algorithm authors:
-> Steve Kieffer, Tim Dwyer, Kim Marriott, and Michael Wybrow.
-> HOLA: Human-like Orthogonal Network Layout.
-> IEEE Transactions on Visualization and Computer Graphics, Volume 22, Issue 1, pages 349-358. IEEE, 2016.
+> Steve Kieffer, Tim Dwyer, Kim Marriott, and Michael Wybrow. HOLA: Human-like Orthogonal Network Layout. IEEE Transactions on Visualization and Computer Graphics, Volume 22, Issue 1, pages 349-358. IEEE, 2016.
 
 This project builds against a [fork of adaptagrams](https://github.com/shakfu/adaptagrams) with CMake support.
 
@@ -386,7 +389,4 @@ Thanks to [Wenzel Jakob](https://github.com/wjakob) for pybind11.
 
 hola-graph's own code is under the MIT License. See [LICENSE](LICENSE).
 
-Binary wheels statically link adaptagrams, which is LGPL-2.1-or-later. If you
-redistribute a wheel or bundle it in an application, the LGPL terms apply to
-that part. See [licenses/THIRD_PARTY.md](licenses/THIRD_PARTY.md) for licence
-texts, source and relinking steps.
+Binary wheels statically link adaptagrams, which is LGPL-2.1-or-later. If you redistribute a wheel or bundle it in an application, the LGPL terms apply to that part. See [licenses/THIRD_PARTY.md](licenses/THIRD_PARTY.md) for licence texts, source and relinking steps.
