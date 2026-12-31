@@ -17,15 +17,18 @@ Based on the research paper: [HOLA: Human-like Orthogonal Network Layout](https:
 
 ## Gallery
 
-![Service map with 14 labelled nodes](https://raw.githubusercontent.com/shakfu/hola-graph/main/docs/images/services.svg)
+Nodes at random positions, then the same graph after `layout()`:
 
-| Random network, 40 nodes | 4 x 4 grid |
+| Before | After |
 |-|-|
-| ![Random network](https://raw.githubusercontent.com/shakfu/hola-graph/main/docs/images/network.svg) | ![Grid](https://raw.githubusercontent.com/shakfu/hola-graph/main/docs/images/grid.svg) |
+| ![Service map, random positions](https://raw.githubusercontent.com/shakfu/hola-graph/main/docs/images/services_before.svg) | ![Service map after layout](https://raw.githubusercontent.com/shakfu/hola-graph/main/docs/images/services.svg) |
+| ![40-node network, random positions](https://raw.githubusercontent.com/shakfu/hola-graph/main/docs/images/network_before.svg) | ![40-node network after layout](https://raw.githubusercontent.com/shakfu/hola-graph/main/docs/images/network.svg) |
 
-| Binary tree | Disconnected graph |
-|-|-|
-| ![Binary tree](https://raw.githubusercontent.com/shakfu/hola-graph/main/docs/images/tree.svg) | ![Disconnected graph](https://raw.githubusercontent.com/shakfu/hola-graph/main/docs/images/disconnected.svg) |
+More layouts:
+
+| 4 x 4 grid | Binary tree | Disconnected graph |
+|-|-|-|
+| ![Grid](https://raw.githubusercontent.com/shakfu/hola-graph/main/docs/images/grid.svg) | ![Binary tree](https://raw.githubusercontent.com/shakfu/hola-graph/main/docs/images/tree.svg) | ![Disconnected graph](https://raw.githubusercontent.com/shakfu/hola-graph/main/docs/images/disconnected.svg) |
 
 `make demos` regenerates these with `scripts/demos.py`.
 

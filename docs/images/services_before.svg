@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="664.63" height="502.72" viewBox="-37.71 -23.99 664.63 502.72">
+<rect x="-37.71" y="-23.99" width="100%" height="100%" fill="white"/>
+<g fill="none" stroke="#555" stroke-width="1.5">
+<path d="M 85.99,406.77 L 488.82,122.43"/>
+<path d="M 85.99,406.77 L 317.08,215.76"/>
+<path d="M 488.82,122.43 L 317.08,215.76"/>
+<path d="M 317.08,215.76 L 417.02,378.59"/>
+<path d="M 317.08,215.76 L 60.07,13.61"/>
+<path d="M 317.08,215.76 L 487.86,1.01"/>
+<path d="M 317.08,215.76 L 146.41,453.73"/>
+<path d="M 417.02,378.59 L 576.91,14.68"/>
+<path d="M 417.02,378.59 L 146.41,453.73"/>
+<path d="M 60.07,13.61 L 16.29,259.88"/>
+<path d="M 60.07,13.61 L 534.89,207.73"/>
+<path d="M 60.07,13.61 L 138.62,202.62"/>
+<path d="M 534.89,207.73 L 285.05,346.34"/>
+<path d="M 534.89,207.73 L 18.59,106.41"/>
+<path d="M 487.86,1.01 L 149.17,110.82"/>
+<path d="M 285.05,346.34 L 138.62,202.62"/>
+</g>
+<g fill="#dbe7f3" stroke="#2b5278">
+<rect x="49.99" y="391.77" width="72.00" height="30.00" rx="3"/>
+<rect x="463.82" y="107.43" width="50.00" height="30.00" rx="3"/>
+<rect x="281.08" y="200.76" width="72.00" height="30.00" rx="3"/>
+<rect x="392.02" y="363.59" width="50.00" height="30.00" rx="3"/>
+<rect x="28.07" y="-1.39" width="64.00" height="30.00" rx="3"/>
+<rect x="506.89" y="192.73" width="56.00" height="30.00" rx="3"/>
+<rect x="455.86" y="-13.99" width="64.00" height="30.00" rx="3"/>
+<rect x="249.05" y="331.34" width="72.00" height="30.00" rx="3"/>
+<rect x="118.41" y="438.73" width="56.00" height="30.00" rx="3"/>
+<rect x="536.91" y="-0.32" width="80.00" height="30.00" rx="3"/>
+<rect x="-27.71" y="244.88" width="88.00" height="30.00" rx="3"/>
+<rect x="102.62" y="187.62" width="72.00" height="30.00" rx="3"/>
+<rect x="-9.41" y="91.41" width="56.00" height="30.00" rx="3"/>
+<rect x="121.17" y="95.82" width="56.00" height="30.00" rx="3"/>
+</g>
+<g font-family="sans-serif" font-size="12" text-anchor="middle">
+<text x="85.99" y="410.77">Browser</text>
+<text x="488.82" y="126.43">CDN</text>
+<text x="317.08" y="219.76">Gateway</text>
+<text x="417.02" y="382.59">Auth</text>
+<text x="60.07" y="17.61">Orders</text>
+<text x="534.89" y="211.73">Queue</text>
+<text x="487.86" y="5.01">Search</text>
+<text x="285.05" y="350.34">Billing</text>
+<text x="146.41" y="457.73">Cache</text>
+<text x="576.91" y="18.68">Users DB</text>
+<text x="16.29" y="263.88">Orders DB</text>
+<text x="138.62" y="206.62">Metrics</text>
+<text x="18.59" y="110.41">Email</text>
+<text x="149.17" y="114.82">Index</text>
+</g>
+</svg>

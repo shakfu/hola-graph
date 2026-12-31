@@ -1,4 +1,4 @@
-"""Write the README gallery: one SVG per demo graph.
+"""Write the README gallery: an SVG per demo graph, and some before layout.
 
 uv run python scripts/demos.py [OUTPUT_DIR]
 """
@@ -72,11 +72,35 @@ def disconnected() -> HolaGraph:
 DEMOS = {f.__name__: f for f in (services, tree, grid, network, disconnected)}
 
 
+# Demos also drawn before layout: (width, height) of the area to scatter over.
+SCATTERED = {"services": (640, 480), "network": (960, 560)}
+
+
+def scatter(g: HolaGraph, width: float, height: float) -> None:
+    """Move nodes to random positions where none overlap."""
+    rng = random.Random(1)
+    placed: list = []
+    for n in g.nodes:
+        while True:
+            n.position = rng.uniform(0, width), rng.uniform(0, height)
+            if not any(
+                abs(n.x - m.x) < (n.width + m.width) / 2 + 8
+                and abs(n.y - m.y) < (n.height + m.height) / 2 + 8
+                for m in placed
+            ):
+                break
+        placed.append(n)
+
+
 def main(directory: Path = IMAGES) -> None:
     for name, make in DEMOS.items():
         g = make()
+        labels = name == "services"
+        if name in SCATTERED:
+            scatter(g, *SCATTERED[name])
+            g.to_svg(directory / f"{name}_before.svg", labels=labels)
         g.layout()
-        g.to_svg(directory / f"{name}.svg", labels=name == "services")
+        g.to_svg(directory / f"{name}.svg", labels=labels)
 
 
 if __name__ == "__main__":

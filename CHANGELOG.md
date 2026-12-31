@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The README gallery shows two graphs at random positions, then after layout.
+
+### Fixed
+
+- CI tests each Python version in its matrix. `uv run` followed `.python-version`
+  and rebuilt every job's environment with 3.13.
+
 ## [0.3.0]
 
 ### Added

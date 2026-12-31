@@ -16,6 +16,10 @@ jobs:
         os: [ubuntu-latest, macos-latest]
         python-version: ['3.10', '3.11', '3.12', '3.13', '3.14', '3.15']
 
+    # Overrides .python-version, which `uv run` would otherwise switch to.
+    env:
+      UV_PYTHON: ${{ matrix.python-version }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -30,7 +34,10 @@ jobs:
 
       - name: Install dependencies and build
         run: |
-          uv sync --python ${{ matrix.python-version }}
+          uv sync
+
+      - name: Check Python version
+        run: uv run python -c "import os, sys; v = '%d.%d' % sys.version_info[:2]; assert v == os.environ['UV_PYTHON'], v"
 
       - name: Run tests
         run: |
@@ -42,6 +49,10 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ['3.10', '3.15']
+
+    # Overrides .python-version, which `uv run` would otherwise switch to.
+    env:
+      UV_PYTHON: ${{ matrix.python-version }}
 
     steps:
       - name: Checkout repository
@@ -60,7 +71,10 @@ jobs:
         run: uv python install ${{ matrix.python-version }}
 
       - name: Install dependencies and build
-        run: uv sync --python ${{ matrix.python-version }}
+        run: uv sync
+
+      - name: Check Python version
+        run: uv run python -c "import os, sys; v = '%d.%d' % sys.version_info[:2]; assert v == os.environ['UV_PYTHON'], v"
 
       - name: Run tests
         run: uv run pytest -v
