@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Some sparse graphs no longer fail with `RuntimeError: No feasible expansions`. `scripts/patches/0005-planarise-short-segments.patch` stops `OrthoPlanariser` from generating spurious crossings for segments no longer than twice its event-ordering tolerance.
+
 ## [0.4.0]
 
 ### Added

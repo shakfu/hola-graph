@@ -1,0 +1,14 @@
+diff --git a/cola/libdialect/planarise.cpp b/cola/libdialect/planarise.cpp
+index 413a6f8..a1cd203 100644
+--- a/cola/libdialect/planarise.cpp
++++ b/cola/libdialect/planarise.cpp
+@@ -303,6 +303,9 @@ Nodes OrthoPlanariser::computeCrossings(void) {
+     // Build all Events for all segments.
+     Events evts;
+     for (EdgeSegment *seg : m_edgeSegments) {
++        // Shorter segments' OPEN/CLOSE events can be misordered by the 1.0
++        // tolerance in CompareActiveEvents, producing spurious crossings.
++        if (seg->upperBound - seg->lowerBound <= 2.0) continue;
+         pair<Event*, Event*> p = seg->getEvents();
+         evts.push_back(p.first);
+         evts.push_back(p.second);
