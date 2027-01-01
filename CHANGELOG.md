@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `LayoutSession` for position-preserving incremental editing: the first `layout()` runs full HOLA (unless constructed with `has_layout=True`), later calls place new nodes next to their neighbours and re-route edges with libavoid, and `relayout()` runs full HOLA again. Incremental routing supports `orthogonal=True/False`. It ignores `HolaOpts`, so edge style can differ from a full layout.
+
 ### Changed
 
 - The README gallery shows two graphs at random positions, then after layout.
