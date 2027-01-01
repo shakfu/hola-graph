@@ -217,6 +217,17 @@ def test_tree_edges_are_not_diagonal():
     assert_invariants(g, edges)
 
 
+def test_sparse_graph_does_not_fail():
+    """Short planarisation segments once caused spurious crossings (patch 0005)."""
+    g = build(
+        [(37, 35), (21, 27), (33, 36), (30, 37), (22, 37), (33, 32)],
+        [(2, 4), (0, 4), (4, 5), (2, 5), (0, 1), (3, 5), (0, 3), (2, 3)],
+    )
+    edges = g.edges
+    g.layout()
+    assert_invariants(g, edges)
+
+
 def test_new_route_is_not_pushed_into_a_node_by_kept_routes():
     """n4 blocks n2 -> n3, whose new route runs beside two kept routes."""
     nodes = [
@@ -252,11 +263,6 @@ KNOWN_FAILURES = {
             *[(115, 10), (105, 50), (60, 10), (30, 70)],
         ],
         [(i, j) for i in range(9) for j in range(i + 1, 9)],
-    ),
-    # RuntimeError: No feasible expansions for tree rooted at node 4.
-    "no_feasible_expansion": (
-        [(37, 35), (21, 27), (33, 36), (30, 37), (22, 37), (33, 32)],
-        [(2, 4), (0, 4), (4, 5), (2, 5), (0, 1), (3, 5), (0, 3), (2, 3)],
     ),
 }
 

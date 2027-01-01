@@ -4,7 +4,7 @@
 
 - [ ] `trees.cpp:306` seeds a maximum with `numeric_limits<double>::min()`. It cannot crash, but tree roots cannot be placed below about 0. Patching it may change layout output.
 
-- [ ] Upstream layout failures, reproduced by `KNOWN_FAILURES` in `tests/test_properties.py`: libavoid abort on dense graphs and `No feasible expansions` on some sparse graphs.
+- [ ] Upstream layout failures, reproduced by `KNOWN_FAILURES` in `tests/test_properties.py`: libavoid abort on dense graphs.
 
 - [ ] A repeated `layout()` can overlap two nodes: 1 in about 6000 random graphs, `test_properties.py mixed_tree 5001303 1`. The first layout is correct. Also in 0.3.0. Not yet traced.
 
@@ -15,6 +15,8 @@
 - [x] Lay out disconnected graphs per component (`doHOLAByComponent` in `_core.cpp`)
 
 - [x] Fix cyclic-graph abort in `faces.cpp` (patch 0002)
+
+- [x] Fix `No feasible expansions` on some sparse graphs (patch 0005)
 
 - [x] Fix node degree after layout (`restoreNodeEdges` in `_core.cpp`)
 
