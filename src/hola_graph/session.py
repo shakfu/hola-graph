@@ -2,8 +2,8 @@
 
 HOLA is a global layout algorithm: there is no incremental entry point in
 adaptagrams.  A ``LayoutSession`` therefore keeps the existing layout stable
-while the graph is edited and only re-routes the edges for small edits.  When a
-new full layout is wanted, :meth:`LayoutSession.relayout` runs full HOLA again.
+while the graph is edited and only re-routes the edges that an edit affects.
+When a new full layout is wanted, :meth:`LayoutSession.relayout` runs full HOLA again.
 
 Example:
     >>> session = LayoutSession()
@@ -39,10 +39,11 @@ class LayoutSession:
     track which nodes still need a position and when a re-layout is required.
 
     The first :meth:`layout` call runs full HOLA unless ``has_layout=True`` was
-    given at construction.  Later calls preserve the existing node positions,
-    place new nodes next to their neighbours, and re-route all edges with
-    libavoid.  Call :meth:`relayout` to run full HOLA again (for example after a
-    batch of editing).
+    given at construction.  Later calls preserve the existing node positions and
+    place new nodes next to their neighbours.  They route new edges, edges of
+    moved nodes and edges that now cross a node, in the style of ``opts``.  Call
+    :meth:`relayout` to run full HOLA again (for example after a batch of
+    editing).
 
     Incremental layout is not a partial HOLA pass.  It combines placement of
     new nodes with libavoid routing of the current layout.  The placement
@@ -53,15 +54,15 @@ class LayoutSession:
 
     Args:
         graph: Optional graph to edit.  A new empty graph is created if omitted.
-        opts: Optional HOLA options used by full layouts.
+        opts: Optional HOLA options for full layouts and orthogonal routing.
         has_layout: Explicit starting state.  Set to True when ``graph`` already
             has a layout whose positions should be preserved by the first
             :meth:`layout` call.  The default False means the first layout is a
             full HOLA pass, even if the graph already contains positioned nodes.
         gap: Minimum gap used when placing new nodes next to existing ones.
-        auto_route: Re-route edges after incremental layouts.
+        auto_route: Route affected edges after incremental layouts.
         orthogonal: Use orthogonal (True) or polyline (False) routing for
-            incremental edge routing.
+            incremental edge routing. Polyline re-routes every edge.
     """
 
     def __init__(
@@ -87,6 +88,8 @@ class LayoutSession:
         self._near: dict[int, HolaNode] = {}
         self._dirty = False
         self._has_layout = bool(has_layout)
+        # Node bounds when edges were last routed, by node ID.
+        self._routed_bounds: dict[int, tuple[float, float, float, float]] = {}
 
     # -------------------------------------------------------------------------
     # Graph editing
@@ -208,10 +211,9 @@ class LayoutSession:
         else:
             self._place_unplaced()
             if self.auto_route and self.graph.num_edges:
-                # Re-route all edges with libavoid without moving any nodes.
                 # Route on every incremental layout because a caller may have
                 # changed a node position directly since the last layout.
-                self.graph.route(orthogonal=self.orthogonal)
+                self._route()
             self._has_layout = True
             self._dirty = False
 
@@ -231,11 +233,28 @@ class LayoutSession:
         self._separate_coincident_nodes()
         if self.graph.num_edges != 0:
             self.graph.layout(self.opts)
+            self._save_bounds()
             self._unplaced.clear()
             self._near.clear()
             self._has_layout = True
         self._dirty = False
         return self
+
+    def _route(self) -> None:
+        """Route new edges and edges affected by changes since the last routing."""
+        if not self.orthogonal:
+            self.graph.route(orthogonal=False)
+            return
+        bounds = {node.id: node.bounds for node in self.graph.nodes}
+        moved = {i for i, old in self._routed_bounds.items() if bounds.get(i) != old}
+        for edge in self.graph._graph.get_edge_lookup().values():
+            if not moved.isdisjoint(edge.get_end_ids()):
+                edge.clear_route_and_bends()
+        self.graph.route(opts=self.opts, keep_routes=True)
+        self._routed_bounds = bounds
+
+    def _save_bounds(self) -> None:
+        self._routed_bounds = {node.id: node.bounds for node in self.graph.nodes}
 
     # -------------------------------------------------------------------------
     # New-node placement

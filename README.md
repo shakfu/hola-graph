@@ -132,7 +132,7 @@ g.layout(opts)
 g.to_svg("graph.svg", labels=False, corner_radius=0)
 ```
 
-- `singleLinePerSide`: edges that leave a node by the same side share one line, then branch. By default they run in parallel. Shared lines suit trees and hubs; in dense graphs they may not show which pairs of nodes are linked. `g.route()` ignores this option.
+- `singleLinePerSide`: edges that leave a node by the same side share one line, then branch. By default they run in parallel. Shared lines suit trees and hubs; in dense graphs they may not show which pairs of nodes are linked. `g.route()` needs the options passed to it: `g.route(opts=opts)`.
 
 - `nodePaddingScalar`: space around nodes, as a multiple of the ideal edge length. 0.25 by default. Below 0.125, nodes of mixed sizes can overlap.
 
@@ -191,7 +191,7 @@ with open("graph.svg", "w") as f:
 
 `LayoutSession` is a stateful editor. The first `layout()` runs full HOLA by
 default; later calls keep existing positions, place new nodes near their
-neighbours, and re-route edges. Use `relayout()` to run full HOLA again.
+neighbours, and route affected edges. Use `relayout()` to run full HOLA again.
 
 ```python
 from hola_graph import LayoutSession
@@ -226,13 +226,14 @@ session = LayoutSession(existing_graph, has_layout=True)
 updates. Incremental layout is not a partial HOLA pass: new-node placement is a
 local heuristic (it expands offsets when all candidates overlap, but does not
 optimize the global layout), and existing nodes are not re-optimized. Each
-incremental `layout()` re-routes edges when `auto_route` is enabled, including
-after direct `node.position` changes, and an edgeless first layout keeps
+incremental `layout()` routes affected edges when `auto_route` is enabled,
+including after direct `node.position` changes, and an edgeless first layout keeps
 `has_layout` false until HOLA runs on a graph with edges. Node and edge IDs
 remain stable across edits and layouts.
 
-Incremental routing ignores `HolaOpts`, so edge style can differ from a full
-layout: parallel lines on one node side may merge into one.
+An incremental `layout()` routes new edges, edges of moved nodes and edges that
+now cross a node. Other edges keep their route, so a detour around a removed node
+stays until `relayout()`. Polyline routing re-routes every edge.
 
 ### NetworkX Integration
 
@@ -311,6 +312,8 @@ g.disconnect(node1, node2, directed=False)  # Remove edge in either direction
 g.layout()                          # Apply HOLA layout
 g.layout(opts)                      # Apply with HolaOpts
 g.route()                           # Re-route edges without moving nodes
+g.route(opts=opts)                  # Same, in the edge style of layout(opts)
+g.route(keep_routes=True)           # Only edges whose route is missing or blocked
 g.to_svg(path)                      # Export to SVG file
 svg_str = g.to_svg()                # Get SVG as string
 g.to_svg(path, labels=False)        # Omit node labels

@@ -1,4 +1,9 @@
+#include <algorithm>
+#include <cmath>
 #include <cstring>
+#include <iterator>
+#include <map>
+#include <vector>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
@@ -7,6 +12,7 @@
 #include <libdialect/hola.h>
 #include <libdialect/io.h>
 #include <libdialect/opts.h>
+#include <libdialect/routing.h>
 
 // aca
 #include <libdialect/aca.h>
@@ -44,6 +50,32 @@ static void restoreNodeEdges(Graph &g) {
     }
 }
 
+// Move the first segment of an orthogonal route sideways onto n, if it is outside.
+static void clampRouteStart(std::vector<Avoid::Point> &route, const Node &n) {
+    BoundingBox b = n.getBoundingBox();
+    const bool horizontal = std::fabs(route[0].y - route[1].y) < 1e-6;
+    const double at = horizontal ? route[0].y : route[0].x;
+    const double to = horizontal ? std::min(std::max(at, b.y), b.Y)
+                                 : std::min(std::max(at, b.x), b.X);
+    if (to == at) return;
+    (horizontal ? route[0].y : route[0].x) = to;
+    (horizontal ? route[1].y : route[1].x) = to;
+}
+
+// doHOLA routes with padded Nodes, so nudging can leave a route end in the
+// padding, outside a thin Node.
+static void clampRouteEnds(Graph &g) {
+    for (const auto &p : g.getEdgeLookup()) {
+        std::vector<Avoid::Point> route = p.second->getRoute();
+        if (route.size() < 2) continue;
+        clampRouteStart(route, *p.second->getSourceEnd());
+        std::reverse(route.begin(), route.end());
+        clampRouteStart(route, *p.second->getTargetEnd());
+        std::reverse(route.begin(), route.end());
+        p.second->setRoute(route);
+    }
+}
+
 // doHOLA assumes a connected graph. Lay out each component on its own, then
 // place them left to right. See docs/dev/disconnected-graphs.md.
 static void doHOLAByComponent(Graph &g, const HolaOpts &opts, Logger *logger = nullptr) {
@@ -51,6 +83,7 @@ static void doHOLAByComponent(Graph &g, const HolaOpts &opts, Logger *logger = n
     if (comps.size() <= 1) {
         doHOLA(g, opts, logger);
         restoreNodeEdges(g);
+        clampRouteEnds(g);
         return;
     }
     double gap = g.getIEL();
@@ -60,6 +93,7 @@ static void doHOLAByComponent(Graph &g, const HolaOpts &opts, Logger *logger = n
         if (c->getNumEdges() > 0) {
             doHOLA(*c, opts, logger);
             restoreNodeEdges(*c);
+            clampRouteEnds(*c);
             c->setCorrespondingConstraints(g);
         }
         BoundingBox b = c->getBoundingBox();
@@ -67,6 +101,98 @@ static void doHOLAByComponent(Graph &g, const HolaOpts &opts, Logger *logger = n
         x += b.w() + gap;
     }
     g.getSepMatrix().setExtraBdryGap(gap / 2.0);
+}
+
+// Whether e's route is orthogonal, joins its two Nodes and enters no other Node.
+static bool routeIsValid(const Graph &g, const Edge &e) {
+    const double tol = 1e-3;
+    const std::vector<Avoid::Point> route = e.getRoute();
+    if (route.size() < 2) return false;
+    // Whether the box spanned by p and q enters n, with n grown by pad.
+    auto meets = [](const Node &n, const Avoid::Point &p, const Avoid::Point &q, double pad) {
+        BoundingBox b = n.getBoundingBox();
+        return std::max(p.x, q.x) > b.x - pad && std::min(p.x, q.x) < b.X + pad
+            && std::max(p.y, q.y) > b.y - pad && std::min(p.y, q.y) < b.Y + pad;
+    };
+    const Node_SP src = e.getSourceEnd(), tgt = e.getTargetEnd();
+    if (!meets(*src, route.front(), route.front(), tol)) return false;
+    if (!meets(*tgt, route.back(), route.back(), tol)) return false;
+    for (size_t i = 1; i < route.size(); ++i) {
+        const Avoid::Point &p = route[i - 1], &q = route[i];
+        if (std::fabs(p.x - q.x) > tol && std::fabs(p.y - q.y) > tol) return false;
+        for (const auto &entry : g.getNodeLookup()) {
+            const Node_SP &n = entry.second;
+            if (n != src && n != tgt && meets(*n, p, q, -tol)) return false;
+        }
+    }
+    return true;
+}
+
+// Node padding that doHOLA has while it routes, less where Nodes are too close
+// together to leave a channel for edges.
+static double routingPadding(const Graph &g, double iel, const HolaOpts &opts) {
+    double pad = 0.75 * opts.nodePaddingScalar * iel;
+    const NodesById &nodes = g.getNodeLookup();
+    for (auto i = nodes.begin(); i != nodes.end(); ++i) {
+        BoundingBox a = i->second->getBoundingBox();
+        for (auto j = std::next(i); j != nodes.end(); ++j) {
+            BoundingBox b = j->second->getBoundingBox();
+            double gap = std::max({b.x - a.X, a.x - b.X, b.y - a.Y, a.y - b.Y});
+            pad = std::min(pad, gap - opts.routingAbs_nudgingDistance);
+        }
+    }
+    return std::max(pad, 0.0);
+}
+
+static size_t countInvalidRoutes(const Graph &g) {
+    const EdgesById &edges = g.getEdgeLookup();
+    return std::count_if(edges.begin(), edges.end(),
+                         [&](const auto &p) { return !routeIsValid(g, *p.second); });
+}
+
+// Graph::route with the router settings of doHOLA's final routing. keepRoutes
+// leaves valid routes as they are, and routes the other Edges around them.
+static void routeWithOpts(Graph &g, Avoid::RouterFlag flag, const HolaOpts &opts, bool keepRoutes) {
+    double iel = g.getIEL();
+    std::map<id_type, std::vector<Avoid::Point>> kept;
+    if (keepRoutes) {
+        for (const auto &p : g.getEdgeLookup()) {
+            if (routeIsValid(g, *p.second)) kept[p.first] = p.second->getRoute();
+        }
+        if (kept.size() == g.getNumEdges()) return;
+    }
+    g.clearAllRoutes();
+    RoutingAdapter ra(flag);
+    ra.router.setRoutingOption(Avoid::nudgeOrthogonalSegmentsConnectedToShapes, !opts.singleLinePerSide);
+    ra.router.setRoutingOption(Avoid::nudgeSharedPathsWithCommonEndPoint, !opts.singleLinePerSide);
+    ra.router.setRoutingParameter(Avoid::crossingPenalty, 2 * iel);
+    ra.router.setRoutingParameter(Avoid::segmentPenalty, iel / 2.0);
+    ra.router.setRoutingParameter(Avoid::idealNudgingDistance, opts.routingAbs_nudgingDistance);
+    // Without padding, edges can leave one side of a Node at two points. With
+    // nudging, padding can move route ends outside their Node.
+    double pad = opts.singleLinePerSide ? routingPadding(g, iel, opts) : 0;
+    g.padAllNodes(pad, pad);
+    ra.addNodes(g.getNodeLookup());
+    g.padAllNodes(-pad, -pad);
+    ra.addEdges(g.getEdgeLookup());
+    for (const auto &p : kept) {
+        Avoid::PolyLine line(static_cast<int>(p.second.size()));
+        line.ps = p.second;
+        ra.edgeIdToConnRef.at(p.first)->setFixedRoute(line);
+    }
+    ra.route();
+    for (const auto &p : kept) g.getEdgeLookup().at(p.first)->setRoute(p.second);
+
+    // Nudging an edge away from a kept route can push it into a Node. Route all
+    // edges again if that helps; it cannot when Nodes overlap.
+    if (kept.empty() || flag != Avoid::OrthogonalRouting) return;
+    size_t invalid = countInvalidRoutes(g);
+    if (invalid == 0) return;
+    std::map<id_type, std::vector<Avoid::Point>> routes;
+    for (const auto &p : g.getEdgeLookup()) routes[p.first] = p.second->getRoute();
+    routeWithOpts(g, flag, opts, false);
+    if (countInvalidRoutes(g) < invalid) return;
+    for (const auto &p : routes) g.getEdgeLookup().at(p.first)->setRoute(p.second);
 }
 
 
@@ -159,6 +285,7 @@ PYBIND11_MODULE(_core, m)
         .def("set_routes_in_corresp_edges", [](Graph &o, class Graph &a0) -> void { return o.setRoutesInCorrespEdges(a0); }, "Update routes of Edges in a given Graph to equal those of corresponding Edges.", py::arg("H"))
         .def("set_routes_in_corresp_edges", (void (Graph::*)(class Graph &, bool)) &Graph::setRoutesInCorrespEdges, "Update routes of Edges in a given Graph to equal those of the corresponding Edges (same source and target) in this Graph.", py::arg("H"), py::arg("directed"))
         .def("route", &Graph::route, "Do a libavoid connector routing on all Edges in the Graph.    The type of routing you want (orthogonal or polyline).", py::arg("routingType"))
+        .def("route", &routeWithOpts, "Route all Edges with the router settings that do_hola uses for the given options.", py::arg("routingType"), py::arg("opts"), py::arg("keep_routes") = false)
         .def("clear_all_routes", &Graph::clearAllRoutes, "Clear all Edge routes. C++: Graph::clearAllRoutes() --> void")
         .def("build_routes", &Graph::buildRoutes, "Ask all Edges to build their routes based on their bend nodes.")
         .def("add_bendless_subnetwork_to_routing_adapter", &Graph::addBendlessSubnetworkToRoutingAdapter, "Add all Nodes, and all those Edges having no bend nodes within them, to a given routingAdapter.", py::arg("ra"))

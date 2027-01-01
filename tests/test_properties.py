@@ -13,10 +13,11 @@ import math
 import random
 import subprocess
 import sys
+from itertools import pairwise
 
 import pytest
 
-from hola_graph import HolaGraph
+from hola_graph import HolaGraph, LayoutSession
 from hola_graph import utils as pu
 from hola_graph._core import HolaOpts
 
@@ -142,6 +143,25 @@ def assert_json_keeps_routes(g: HolaGraph) -> None:
     assert [tuple(map(tuple, e["route"])) for e in low["edges"]] == routes
 
 
+def check_incremental(g: HolaGraph, opts: HolaOpts, seed: int) -> None:
+    """Check that incremental layouts change only the edges that an edit affects."""
+    rng = random.Random(seed)
+    session = LayoutSession(g, opts, has_layout=True)
+    before = {e.id: e.route for e in g.edges}
+    session.layout()
+    assert {e.id: e.route for e in g.edges} == before
+
+    anchor = rng.choice(g.nodes)
+    new = session.add_node(rng.uniform(10, 120), rng.uniform(10, 120), near=anchor)
+    session.connect(anchor, new)
+    session.layout()
+    assert_routes(g)
+    for e in g.edges:
+        old = before.get(e.id, ())
+        blocked = any(crosses(new, *p, *q) for p, q in pairwise(old))
+        assert e.id not in before or blocked or e.route == old, e
+
+
 def check_seed(kind: str, seed: int) -> None:
     g = GENERATORS[kind](seed)
     edges = g.edges
@@ -155,6 +175,11 @@ def check_seed(kind: str, seed: int) -> None:
     g.layout(opts)
     assert_invariants(g, edges)
     assert_single_line_per_side(g)
+
+    for options in (HolaOpts(), opts):
+        g = GENERATORS[kind](seed)
+        g.layout(options)
+        check_incremental(g, options, seed)
 
 
 def run_child(*args: str) -> subprocess.CompletedProcess:
@@ -171,6 +196,16 @@ def test_layout_invariants(kind, start):
     assert result.returncode == 0, f"seed {last}: {result.stderr[-2000:]}"
 
 
+@pytest.mark.parametrize(
+    ("kind", "seed"),
+    [("graph", 1252), ("graph", 21793), ("mixed_tree", 609), ("mixed_tree", 997)],
+)
+def test_routes_end_inside_thin_nodes(kind, seed):
+    """Nudging once moved route ends into the node padding, outside the node."""
+    result = run_child(kind, str(seed), "1")
+    assert result.returncode == 0, result.stderr[-2000:]
+
+
 def test_tree_edges_are_not_diagonal():
     """Padded boxes on consecutive ranks once blocked the router (patch 0003)."""
     g = build(
@@ -180,6 +215,32 @@ def test_tree_edges_are_not_diagonal():
     edges = g.edges
     g.layout()
     assert_invariants(g, edges)
+
+
+def test_new_route_is_not_pushed_into_a_node_by_kept_routes():
+    """n4 blocks n2 -> n3, whose new route runs beside two kept routes."""
+    nodes = [
+        ("n1", 43.434, 71.406, 63.968, 119.913),
+        ("n2", 191.815, 71.406, 54.613, 16.553),
+        ("n3", 43.434, 202.632, 13.246, 73.84),
+        ("n4", 102.04, 202.632, 63.968, 119.913),
+    ]
+    blocked = [(187.819, 71.406), (187.819, 148.538), (47.43, 148.538)]
+    edges = [
+        ("n2", "n3", [*blocked, (47.43, 202.632)]),
+        ("n1", "n2", [(43.434, 71.402), (191.815, 71.402)]),
+        ("n1", "n3", [(43.43, 71.406), (43.43, 202.632)]),
+    ]
+    node_keys = ("label", "x", "y", "width", "height")
+    edge_keys = ("source", "target", "route")
+    g = HolaGraph.from_json(
+        {
+            "nodes": [dict(zip(node_keys, n, strict=True)) for n in nodes],
+            "edges": [dict(zip(edge_keys, e, strict=True)) for e in edges],
+        }
+    )
+    g.route(keep_routes=True)
+    assert_routes(g)
 
 
 # Upstream failures found by seed search, reduced: (node sizes, edges).

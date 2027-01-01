@@ -1722,6 +1722,67 @@ class TestLayoutSession:
 
         assert self._routes_inside_nodes(session)
 
+    def test_moved_node_reroutes_only_its_edges(self):
+        from hola_graph import HolaGraph, LayoutSession
+
+        g = HolaGraph()
+        a, b, c, d = (
+            g.add_node(30, 20, label=label, x=i * 100.0, y=0.0)
+            for i, label in enumerate("ABCD")
+        )
+        g.connect(a, b)
+        g.connect(c, d)
+        session = LayoutSession(g, has_layout=True)
+        session.layout()
+        before = [e.route for e in g.edges]
+
+        # The old route still ends inside B, so only the move can trigger this.
+        b.y += 5.0
+        session.layout()
+
+        after = [e.route for e in g.edges]
+        assert after[0] != before[0]
+        assert after[1] == before[1]
+
+    def test_route_keep_routes_replaces_only_blocked_routes(self):
+        from hola_graph import HolaGraph
+
+        g = HolaGraph()
+        a = g.add_node(30, 20, x=0.0, y=0.0)
+        b = g.add_node(30, 20, x=200.0, y=0.0)
+        c = g.add_node(30, 20, x=0.0, y=100.0)
+        d = g.add_node(30, 20, x=200.0, y=100.0)
+        g.connect(a, b)
+        g.connect(c, d)
+        g.route(keep_routes=True)
+        before = [e.route for e in g.edges]
+        assert all(len(route) >= 2 for route in before)
+
+        g.add_node(30, 20, x=100.0, y=0.0)
+        g.route(keep_routes=True)
+
+        after = [e.route for e in g.edges]
+        assert len(after[0]) > len(before[0])
+        assert after[1] == before[1]
+
+    def test_route_uses_single_line_per_side(self):
+        from hola_graph import HolaGraph
+        from hola_graph._core import HolaOpts
+
+        def routes(single: bool) -> set:
+            g = HolaGraph()
+            a = g.add_node(30, 60, x=0.0, y=0.0)
+            b = g.add_node(30, 60, x=200.0, y=0.0)
+            g.connect(a, b)
+            g.connect(a, b)
+            opts = HolaOpts()
+            opts.singleLinePerSide = single
+            g.route(opts=opts)
+            return {edge.route for edge in g.edges}
+
+        assert len(routes(True)) == 1
+        assert len(routes(False)) == 2
+
     def test_new_component_is_placed_outward(self):
         from hola_graph import HolaGraph, LayoutSession
 

@@ -8,13 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- `LayoutSession` for position-preserving incremental editing: the first `layout()` runs full HOLA (unless constructed with `has_layout=True`), later calls place new nodes next to their neighbours and re-route edges with libavoid, and `relayout()` runs full HOLA again. Incremental routing supports `orthogonal=True/False`. It ignores `HolaOpts`, so edge style can differ from a full layout.
+- `LayoutSession` for position-preserving incremental editing: the first `layout()` runs full HOLA (unless constructed with `has_layout=True`), later calls place new nodes next to their neighbours and re-route edges with libavoid, and `relayout()` runs full HOLA again. Incremental routing supports `orthogonal=True/False`. Edges that an edit does not affect keep their route, because re-routing every edge redrew most trees after any edit. A detour around a removed node therefore stays until `relayout()`.
+
+- `HolaGraph.route` arguments `opts`, which draws edges in the style of `layout(opts)`, and `keep_routes`, which re-routes only edges whose route is missing or blocked.
 
 ### Changed
 
 - The README gallery shows two graphs at random positions, then after layout.
 
 ### Fixed
+
+- Routes no longer end outside thin nodes. HOLA routes with padded nodes, so spreading parallel edges could move an end into the padding. Such segments now move onto the edge of the node, so lines there can be closer than the nudging distance.
 
 - CI tests each Python version in its matrix. `uv run` followed `.python-version` and rebuilt every job's environment with 3.13.
 

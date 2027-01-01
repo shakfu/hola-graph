@@ -6,7 +6,7 @@
 
 - [ ] Upstream layout failures, reproduced by `KNOWN_FAILURES` in `tests/test_properties.py`: libavoid abort on dense graphs and `No feasible expansions` on some sparse graphs.
 
-- [ ] Some routes end outside their node: about 1 in 2000 random graphs, such as `test_properties.py graph 1252 1`. Not yet traced. None in 12000 graphs with `HolaOpts.singleLinePerSide`, so nudging of the final segments is the likely cause.
+- [ ] A repeated `layout()` can overlap two nodes: 1 in about 6000 random graphs, `test_properties.py mixed_tree 5001303 1`. The first layout is correct. Also in 0.3.0. Not yet traced.
 
 ## Completed
 

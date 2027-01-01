@@ -495,16 +495,29 @@ class HolaGraph:
         else:
             do_hola(self._graph)
 
-    def route(self, orthogonal: bool = True) -> None:
-        """Route all edges with libavoid without moving any node.
+    def route(
+        self,
+        orthogonal: bool = True,
+        opts: HolaOpts | None = None,
+        *,
+        keep_routes: bool = False,
+    ) -> None:
+        """Route edges with libavoid without moving any node.
 
         Args:
             orthogonal: Use orthogonal (True) or polyline (False) routing.
+            opts: Draw edges in the style that ``layout(opts)`` uses. Omit for
+                libavoid's defaults.
+            keep_routes: Re-route only edges that have no route, or whose route
+                is not orthogonal, misses an end node or crosses another node.
         """
-        if orthogonal:
-            self._graph.route(RouterFlag.OrthogonalRouting)
+        flag = (
+            RouterFlag.OrthogonalRouting if orthogonal else RouterFlag.PolyLineRouting
+        )
+        if opts is None and not keep_routes:
+            self._graph.route(flag)
         else:
-            self._graph.route(RouterFlag.PolyLineRouting)
+            self._graph.route(flag, opts or HolaOpts(), keep_routes)
 
     def destress(self) -> None:
         """Reduce stress via gradient-descent optimization."""
