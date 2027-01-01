@@ -189,9 +189,7 @@ with open("graph.svg", "w") as f:
 
 ### Incremental Editing
 
-`LayoutSession` is a stateful editor. The first `layout()` runs full HOLA by
-default; later calls keep existing positions, place new nodes near their
-neighbours, and route affected edges. Use `relayout()` to run full HOLA again.
+`LayoutSession` is a stateful editor. The first `layout()` runs full HOLA by default; later calls keep existing positions, place new nodes near their neighbours, and route affected edges. Use `relayout()` to run full HOLA again.
 
 ```python
 from hola_graph import LayoutSession
@@ -215,25 +213,15 @@ session.relayout()                # optional: full HOLA again
 session.to_svg("edited.svg")
 ```
 
-For a graph that already has a layout, pass `has_layout=True` so the first call
-is incremental; otherwise the explicit default `has_layout=False` runs HOLA:
+For a graph that already has a layout, pass `has_layout=True` so the first call is incremental; otherwise the explicit default `has_layout=False` runs HOLA:
 
 ```python
 session = LayoutSession(existing_graph, has_layout=True)
 ```
 
-`LayoutSession(..., orthogonal=False)` selects polyline routing for incremental
-updates. Incremental layout is not a partial HOLA pass: new-node placement is a
-local heuristic (it expands offsets when all candidates overlap, but does not
-optimize the global layout), and existing nodes are not re-optimized. Each
-incremental `layout()` routes affected edges when `auto_route` is enabled,
-including after direct `node.position` changes, and an edgeless first layout keeps
-`has_layout` false until HOLA runs on a graph with edges. Node and edge IDs
-remain stable across edits and layouts.
+`LayoutSession(..., orthogonal=False)` selects polyline routing for incremental updates. Incremental layout is not a partial HOLA pass: new-node placement is a local heuristic (it expands offsets when all candidates overlap, but does not optimize the global layout), and existing nodes are not re-optimized. Each incremental `layout()` routes affected edges when `auto_route` is enabled, including after direct `node.position` changes, and an edgeless first layout keeps `has_layout` false until HOLA runs on a graph with edges. Node and edge IDs remain stable across edits and layouts.
 
-An incremental `layout()` routes new edges, edges of moved nodes and edges that
-now cross a node. Other edges keep their route, so a detour around a removed node
-stays until `relayout()`. Polyline routing re-routes every edge.
+An incremental `layout()` routes new edges, edges of moved nodes and edges that now cross a node. Other edges keep their route, so a detour around a removed node stays until `relayout()`. Polyline routing re-routes every edge.
 
 ### NetworkX Integration
 
