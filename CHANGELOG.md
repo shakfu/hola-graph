@@ -6,9 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.0]
+
 ### Added
 
-- `LayoutSession` for position-preserving incremental editing: the first `layout()` runs full HOLA (unless constructed with `has_layout=True`), later calls place new nodes next to their neighbours and re-route edges with libavoid, and `relayout()` runs full HOLA again. Incremental routing supports `orthogonal=True/False`. Edges that an edit does not affect keep their route, because re-routing every edge redrew most trees after any edit. A detour around a removed node therefore stays until `relayout()`.
+- `LayoutSession` for position-preserving incremental editing: the first `layout()` runs full HOLA (unless constructed with `has_layout=True`), later calls place new nodes next to their neighbours and re-route edges with libavoid, and `relayout()` runs full HOLA again. Incremental routing supports `orthogonal=True/False`. Edges that an edit does not affect keep their route, because re-routing every edge redrew most trees after any edit. A detour around a removed node therefore stays until `relayout()`. Contributed by [geo-y](https://github.com/geo-y) in [#7](https://github.com/shakfu/hola-graph/pull/7).
 
 - `HolaGraph.route` arguments `opts`, which draws edges in the style of `layout(opts)`, and `keep_routes`, which re-routes only edges whose route is missing or blocked.
 
