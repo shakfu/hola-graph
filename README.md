@@ -446,6 +446,8 @@ This project builds against a [fork of adaptagrams](https://github.com/shakfu/ad
 
 Thanks to [Wenzel Jakob](https://github.com/wjakob) for pybind11.
 
+Thanks to [geo-y](https://github.com/geo-y) for `LayoutSession` ([#7](https://github.com/shakfu/hola-graph/pull/7)), edge routing and `disconnect()` ([#4](https://github.com/shakfu/hola-graph/pull/4)), a repeat-layout test ([#6](https://github.com/shakfu/hola-graph/pull/6)) and CI fixes ([#8](https://github.com/shakfu/hola-graph/pull/8)).
+
 ## License
 
 hola-graph's own code is under the MIT License. See [LICENSE](LICENSE).
