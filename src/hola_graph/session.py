@@ -24,6 +24,7 @@ from collections.abc import Iterator
 from math import hypot
 from pathlib import Path
 
+from hola_graph import _svg
 from hola_graph._core import HolaOpts
 from hola_graph.api import HolaGraph, HolaNode
 
@@ -115,22 +116,28 @@ class LayoutSession:
                 until it has a position.
 
         Returns:
-            The created node.
+            The created node. A position assigned to it before the next layout
+            is kept, except (0, 0), which is the unplaced default: pass
+            ``x=0, y=0`` instead.
+
+        Raises:
+            KeyError: If ``near`` is a label that is not in the graph.
         """
         if (x is None) != (y is None):
             raise ValueError("x and y must be provided together")
 
-        anchor: HolaNode | None = None
-        if near is not None and self._has_layout and x is None and y is None:
-            # Resolve before adding the node so an invalid near reference
-            # leaves the graph and session state untouched.
-            anchor = self.graph._resolve_node(near)
+        # Resolve before adding the node so an invalid near reference leaves
+        # the graph and session state untouched.
+        anchor = self.graph._resolve_node(near) if near is not None else None
+        if not self._has_layout:
+            anchor = None
 
         if x is not None and y is not None:
             node = self.graph.add_node(width, height, x=x, y=y, label=label)
         else:
             node = self.graph.add_node(width, height, label=label)
             if anchor is not None:
+                self._keep_assigned_positions()
                 if anchor.id in self._unplaced:
                     self._unplaced.add(node.id)
                     self._near[node.id] = anchor
@@ -234,6 +241,13 @@ class LayoutSession:
     # New-node placement
     # -------------------------------------------------------------------------
 
+    def _keep_assigned_positions(self) -> None:
+        """Treat unplaced nodes that the caller has since positioned as placed."""
+        for node in self.graph.nodes:
+            if node.id in self._unplaced and node.position != (0.0, 0.0):
+                self._unplaced.discard(node.id)
+                self._near.pop(node.id, None)
+
     def _place_unplaced(self) -> None:
         """Give every node that was added without coordinates a position.
 
@@ -244,6 +258,7 @@ class LayoutSession:
         layout before its remaining nodes grow around it.  Deferred ``near``
         hints are honoured once their target has a position.
         """
+        self._keep_assigned_positions()
         if not self._unplaced:
             return
 
@@ -456,9 +471,15 @@ class LayoutSession:
         """Number of edges."""
         return self.graph.num_edges
 
-    def to_svg(self, path: str | Path | None = None) -> str:
-        """Export the graph to SVG."""
-        return self.graph.to_svg(path)
+    def to_svg(
+        self,
+        path: str | Path | None = None,
+        *,
+        labels: bool = True,
+        corner_radius: float = _svg.CORNER_RADIUS,
+    ) -> str:
+        """Export the graph to SVG. See :meth:`HolaGraph.to_svg`."""
+        return self.graph.to_svg(path, labels=labels, corner_radius=corner_radius)
 
     def to_tglf(self, path: str | Path | None = None) -> str:
         """Export the graph to TGLF."""

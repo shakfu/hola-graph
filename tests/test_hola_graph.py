@@ -1640,6 +1640,49 @@ class TestLayoutSession:
         assert node.label == "C"
         assert session.num_nodes == 3
 
+    def test_invalid_near_before_first_layout_raises(self):
+        from hola_graph import LayoutSession
+
+        session = LayoutSession()
+        with pytest.raises(KeyError):
+            session.add_node(30, 20, label="A", near="typo")
+        assert session.num_nodes == 0
+        assert not session.dirty
+
+    def test_position_set_after_add_node_is_kept(self):
+        session, nodes = self._path_session(2)
+        session.layout()
+
+        node = session.add_node(30, 20, label="M")
+        node.position = (500.0, 500.0)
+        session.connect(nodes[1], node)
+        child = session.add_node(30, 20, label="C", near=node)
+        session.layout()
+
+        assert node.position == (500.0, 500.0)
+        assert math.hypot(child.x - node.x, child.y - node.y) < 80.0
+        assert not self._overlap(child, node)
+
+    def test_new_node_avoids_node_positioned_by_hand(self):
+        session, nodes = self._path_session(2)
+        session.layout()
+        first = session.add_node(30, 20, label="C", near=nodes[1])
+        spot = first.position
+        session.remove_node(first)
+
+        by_hand = session.add_node(30, 20, label="M")
+        by_hand.position = spot
+        second = session.add_node(30, 20, label="D", near=nodes[1])
+
+        assert not self._overlap(second, by_hand)
+
+    def test_to_svg_forwards_drawing_options(self):
+        session, _ = self._path_session(3)
+        session.layout()
+        options = {"labels": False, "corner_radius": 0}
+        assert session.to_svg(**options) == session.graph.to_svg(**options)
+        assert session.to_svg(**options) != session.to_svg()
+
     def test_fifth_neighbour_around_one_anchor_does_not_overlap(self):
         session, nodes = self._path_session(2)
         session.layout()
